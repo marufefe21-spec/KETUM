@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>KETUM</title>
+<meta name="claude:search" content="KETUM, tarayıcıda oynanan pixel art hayatta kalma oyunu. Taksim'de Simitçi, Balıkçı, Dönerci ya da Çaycı ile yürürsün, saldırılar otomatiktir; seviye atladıkça silahlar birleşir ve 5. dakikada Dev Martı gelir. Vampire Survivors benzeri, 4 kişiye kadar co-op.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Taksim'de geçen, arkadaşlarla oynanan pixel art hayatta kalma oyunu.">
+<meta name="theme-color" content="#24152b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Oyun alanı"></canvas>
+
+<main id="menu">
+  <h1>KETUM</h1>
+  <div id="cast" role="radiogroup" aria-label="Karakterini seç"></div>
+  <section id="panel">
+    <div role="tablist" class="tabs">
+      <button role="tab" id="tab-solo" aria-controls="solo" aria-selected="true">Tek kişi</button>
+      <button role="tab" id="tab-online" aria-controls="online" aria-selected="false">Online</button>
+    </div>
+    <div id="who"><b id="who-name"></b> <span id="who-text"></span></div>
+    <div role="tabpanel" id="solo" aria-labelledby="tab-solo">
+      <button class="big" id="play">Oyna</button>
+      <p class="hint">WASD, ok tuşları ya da ekranda parmağını sürükle. Vuruşlar otomatik.</p>
+    </div>
+    <div role="tabpanel" id="online" aria-labelledby="tab-online" hidden>
+      <div id="entry">
+        <label class="wide">Adın <input id="nick" maxlength="12" autocomplete="nickname" placeholder="Arkadaşların görecek"></label>
+        <button class="big" id="create">Oda kur</button>
+        <form id="join"><label>Oda kodu <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label><button>Katıl</button></form>
+      </div>
+      <div id="room" hidden>
+        <div class="code">Oda <strong id="room-code"></strong><button id="copy">Linki kopyala</button></div>
+        <ul id="slots"></ul>
+        <div class="row"><button id="leave">Çık</button><button class="big" id="start">Başlat</button></div>
+      </div>
+      <p id="net-msg" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="xp"><i></i><b id="lv"></b></div>
+  <div id="top"><span id="clock">0:00</span><span id="kills"></span></div>
+  <div id="boss" hidden><span>Dev Martı</span><div><i></i></div></div>
+  <div id="gear"></div>
+  <div id="team"></div>
+  <button id="pause" aria-label="Duraklat"><i></i><i></i></button>
+  <div id="banner" role="status"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="ouch"></div>
+</div>
+
+<dialog id="cards" aria-labelledby="cards-title"><h2 id="cards-title">Seviye atladın</h2><p id="cards-sub"></p><div id="offer"></div></dialog>
+<dialog id="paused" aria-labelledby="paused-title"><h2 id="paused-title"></h2><div class="row"><button id="quit">Menüye dön</button><button class="big" id="resume">Devam</button></div></dialog>
+<dialog id="end" aria-labelledby="end-title"><h2 id="end-title"></h2><p id="end-text"></p><dl id="stats"></dl><div class="row"><button id="to-menu">Menü</button><button class="big" id="again">Tekrar oyna</button></div></dialog>
+
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
