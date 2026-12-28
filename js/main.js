@@ -141,8 +141,8 @@ $('join').onsubmit = async e => {
   busy(true); say('Odaya bağlanıyor…');
   const c = net = new Client(profile(), {
     lobby: m => { if (mode === 'client') toMenu(); say(''); showRoom(m.list, m.you, code, m.diff); },
-    start: m => { view = new RemoteView(m.roster, m.you, m.diff, m.map); me = m.you; begin('client'); },
-    s: m => { if (mode === 'client') view.apply(m); },
+    start: m => { view = new RemoteView(m.roster, m.you, m.diff, m.map, m.r); me = m.you; begin('client'); },
+    s: m => { if (mode === 'client') view.apply(m); }, f: m => { if (mode === 'client') view.events(m); },
     lost: () => { toMenu(); tab('online'); leaveRoom('Odayı kuran çıktı ya da bağlantı koptu.'); },
   });
   try { await c.join(code); if (net !== c) c.close(); } catch (err) { if (net === c) leaveRoom(err.message); }
@@ -255,9 +255,9 @@ function advance() {
   const mine = view.players[me], [ix, iy] = input();
   const canMove = view.phase === 'play' && !mine.down && !mine.gone;
   if (mode === 'client') {
-    if (canMove && view.last) move(mine, ix, iy, dt, view); else mine.mv = false;
+    if (canMove && view.cur) move(mine, ix, iy, dt, view); else mine.mv = false;
     view.advance(dt);
-    if ((sinceSend += dt) > 0.05) { sinceSend = 0; net.send({ t: 'm', x: mine.x, y: mine.y, dx: mine.dx, dy: mine.dy, mv: mine.mv, f: mine.face }); }
+    if ((sinceSend += dt) > 0.05 && view.cur) { sinceSend = 0; net.quick({ t: 'm', x: mine.x, y: mine.y, dx: mine.dx, dy: mine.dy, mv: mine.mv, f: mine.face }); }
   } else {
     acc += dt;
     while (acc >= 1 / 60) { acc -= 1 / 60; if (sim.phase === 'play' && !mine.down) move(mine, ix, iy, 1 / 60, sim); sim.step(1 / 60); }
