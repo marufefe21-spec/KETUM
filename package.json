@@ -1,0 +1,1 @@
+{ "name": "taksim-coop", "private": true, "type": "module", "scripts": { "test": "node --test test/sim.test.mjs", "start": "npx --yes http-server -c-1 ." } }
