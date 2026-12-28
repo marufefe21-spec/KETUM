@@ -64,6 +64,13 @@ test('seviye: online en çok 10 sn bekler, seçmeyene rastgele gelir', () => {
   assert.equal(s.phase, 'play');
 });
 
+test('XP barı ve düşman dalgası kişi sayısı kadar büyür, ayrılan düşülür', () => {
+  const make = n => new Sim(CHAR_IDS.slice(0, n).map(ch => ({ name: ch, ch })), 3), wave = s => { s.t = 60.01; s.spawn = 1e9; s.spawnFoes(DT); return s.foes.length; };
+  const need = make(1).need, base = wave(make(1));
+  for (const n of [2, 3, 4]) { assert.equal(make(n).need, need * n); assert.equal(wave(make(n)), base * n); }
+  const s = make(4); s.leave(3); assert.equal(s.need, need * 3);
+});
+
 test('düşen kalkar, herkes düşerse ya da ayrılırsa tur biter', () => {
   const s = new Sim([{ name: 'a', ch: 'cayci' }, { name: 'b', ch: 'balikci' }], 3), [a, b] = s.players;
   s.hurt(b, 999); assert.ok(b.down); assert.equal(s.phase, 'play');
