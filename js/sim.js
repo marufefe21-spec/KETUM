@@ -166,7 +166,8 @@ export class Sim {
     this.solo = roster.length === 1;
   }
 
-  get need() { const l = this.level - 1; return Math.round((5 + l * 6 + Math.max(0, l - 15) * 14) * (1 + 0.5 * (this.players.length - 1))); }
+  // XP barı ve düşman sayısı kişi sayısıyla aynı oranda büyür, yoksa takım tek kişiden yavaş seviye atlar.
+  get need() { const l = this.level - 1; return Math.round((5 + l * 6 + Math.max(0, l - 15) * 14) * this.live.length); }
   // Çizilen ve ağdan giden her şey
   get lists() { return [this.sauces, this.gems, this.teas, this.mines, this.loot, this.foes, this.shots, this.gulls]; }
   get live() { return this.players.filter(p => !p.gone); }
@@ -200,7 +201,7 @@ export class Sim {
   spawnFoes(dt) {
     const up = this.up;
     if (!up.length) return;
-    const crowd = 1 + 0.6 * (this.live.length - 1), m = this.t / 60;
+    const crowd = this.live.length, m = this.t / 60;
     this.spawn -= dt * (1.3 + Math.min(m, 10) * 1.15) * crowd * this.D.spawn * (this.boss ? 0.5 : 1);
     while (this.spawn <= 0) {
       this.spawn += 1;
@@ -227,7 +228,7 @@ export class Sim {
   }
 
   addFoe(k, ang = this.rnd() * Math.PI * 2) {
-    if (!isBoss(k) && this.foes.length >= MAX_ENEMIES) return;
+    if (!isBoss(k) && this.foes.length >= MAX_ENEMIES + 30 * (this.live.length - 1)) return;
     const p = this.up[(this.rnd() * this.up.length) | 0], d = 320 + this.rnd() * 30, f = FOES[k];
     const hp = k === K.cat ? 1 : f.hp * (1 + this.t / 125 + (this.t / 520) ** 2) * this.D.hp;
     const e = { id: this.id(), k, x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d, hp, max: hp, r: f.r, kx: 0, ky: 0, hurt: -9, stun: 0, face: 1, fl: 0, cd: {}, mode: 'chase', mt: 1.5 + this.rnd() * 2, bag: 0, fast: 0, ax: -Math.cos(ang), ay: -Math.sin(ang) };
@@ -393,7 +394,7 @@ export class Sim {
       if (e.bag) this.dropGem(e.x + 14, e.y, e.bag);
       return;
     }
-    if (this.rnd() < 0.05 / (1 + 0.6 * (this.live.length - 1)) && this.loot.length < 60) this.loot.push({ id: this.id(), k: K.coin, x: e.x + 8, y: e.y, fl: 0 });
+    if (this.rnd() < 0.05 / this.live.length && this.loot.length < 60) this.loot.push({ id: this.id(), k: K.coin, x: e.x + 8, y: e.y, fl: 0 });
     this.dropGem(e.x, e.y, FOES[e.k].xp + e.bag);
     if (e.k === K.balloon) { // balonlar etrafındakileri savurur
       this.fx.push(['pop', e.x | 0, e.y | 0]);
