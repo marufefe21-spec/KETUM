@@ -1,7 +1,12 @@
 // Oyun kuralları. DOM bilmez: tarayıcıda odayı kuranın cihazında, testte Node'da çalışır.
 
 export const LEVEL_WAIT = 10;
-export const MAX_LV = 5, WEAPON_SLOTS = 5;
+export const MAX_LV = 5;
+export const slotsOf = p => 3 + (p.up?.yuva || 0); // silah yuvası, fazlası dükkândan
+// Tur temposu: dakika başında SURGE saniye baskın, kalanı sakin. Baskında gelen daha dayanıklıdır.
+const SURGE = 20, SURGE_HP = 1.35, SURGE_RATE = 2.2, CALM_RATE = 0.45;
+// Düşman ilk dakikalarda yumuşak vurur, sonra dükkân güçleri olmadan dayanılmaz hale gelir.
+const foeDmg = t => 0.37 + t / 950, foeHp = t => 1 + t / 125 + (t / 520) ** 2;
 export const TILE = { w: 640, h: 480, rail: 300 };
 const MAX_ENEMIES = 220, MAX_GEMS = 160, LEASH = 250, FUSE_DIST = 95, REVIVE_DIST = 26, REVIVE_TIME = 3;
 
@@ -80,10 +85,10 @@ const FOES = {
   [K.busker]: { hp: 26, sp: 42, dmg: 5, r: 9, xp: 5 },
   [K.slider]: { hp: 16, sp: 58, dmg: 7, r: 8, xp: 2 },
   [K.burger]: { hp: 520, sp: 34, dmg: 16, r: 22, xp: 0 },
-  [K.boss]: { hp: 900, sp: 48, dmg: 15, r: 24, xp: 0 },
+  [K.boss]: { hp: 620, sp: 46, dmg: 13, r: 24, xp: 0 },
   [K.selfie]: { hp: 1500, sp: 44, dmg: 16, r: 18, xp: 0 },
   [K.ice]: { hp: 2100, sp: 46, dmg: 24, r: 18, xp: 0 },
-  [K.ghost]: { hp: 1700, sp: 40, dmg: 28, r: 31, xp: 0 },
+  [K.ghost]: { hp: 1450, sp: 40, dmg: 28, r: 31, xp: 0 },
   [K.knife]: { hp: 11, sp: 50, dmg: 8, r: 8, xp: 2 },
   [K.gunner]: { hp: 20, sp: 44, dmg: 6, r: 8, xp: 4 },
   [K.agent]: { hp: 20, sp: 58, dmg: 5, r: 8, xp: 3 },
@@ -190,7 +195,7 @@ export class Sim {
     this.players = roster.map((r, i) => ({
       id: i, name: r.name, ch: r.ch, x: (i - (roster.length - 1) / 2) * 30, y: 30, dx: 1, dy: 0, face: 1, mv: false,
       up: r.up || {}, lives: r.up?.hayat || 0, beat: 0,
-      hp: CHARS[r.ch].hp + 10 * (r.up?.can || 0), max: CHARS[r.ch].hp + 10 * (r.up?.can || 0), down: false, rev: 0, gone: false,
+      hp: CHARS[r.ch].hp + 15 * (r.up?.can || 0), max: CHARS[r.ch].hp + 15 * (r.up?.can || 0), down: false, rev: 0, gone: false,
       w: { [CHARS[r.ch].w]: 1 }, p: {}, cd: {}, fu: 0, sn: 0, stolen: 0, safe: 0, frozen: 0, slow: 0, pull: null, at: -9, offer: null, picked: false,
     }));
     this.solo = roster.length === 1;
@@ -202,6 +207,7 @@ export class Sim {
   get lists() { return [this.sauces, this.walls, this.gems, this.teas, this.mines, this.loot, this.foes, this.shots, this.gulls]; }
   get live() { return this.players.filter(p => !p.gone); }
   get up() { return this.players.filter(p => !p.gone && !p.down); }
+  get surge() { return !this.boss && this.t > 60 && this.t % 60 < SURGE; }
   id() { return (this.nextId = (this.nextId % 65535) + 1); }
 
   step(dt) {
@@ -232,7 +238,7 @@ export class Sim {
     const up = this.up;
     if (!up.length) return;
     const crowd = this.live.length, m = this.t / 60;
-    this.spawn -= dt * (1.3 + Math.min(m, 10) * 1.15) * crowd * this.D.spawn * (this.boss ? 0.5 : 1);
+    this.spawn -= dt * (1.3 + Math.min(m, 10) * 1.15) * crowd * this.D.spawn * (this.boss ? 0.5 : this.surge ? SURGE_RATE : this.t < 60 ? 1 : CALM_RATE);
     while (this.spawn <= 0) {
       this.spawn += 1;
       const pool = SPAWNS[this.map].filter(s => this.t >= s[1] && this.room(s[0]));
@@ -240,8 +246,9 @@ export class Sim {
       const k = pool.find(s => (r -= s[2]) < 0)?.[0] ?? K.pigeon;
       if (k === K.cat) { const a = this.rnd() * 6.28; for (let i = 0; i < 5; i++) this.addFoe(k, a + i * 0.06); } else this.addFoe(k);
     }
-    // Dakika başlarında toplu dalga.
-    if (this.t > this.wave * 60) {
+    // Dakika başlarında toplu dalga. Boss dakikası bossa kalır.
+    if (this.t > this.wave * 60 && BOSSES[this.map].some(b => b.at === this.wave * 60)) this.wave++;
+    else if (this.t > this.wave * 60) {
       const [kind, base] = WAVES[this.map][(this.wave - 1) % WAVES[this.map].length], n = Math.round(base * crowd);
       for (let i = 0; i < n; i++) this.addFoe(kind, (i / n) * Math.PI * 2);
       this.fx.push(['wave', kind]);
@@ -261,7 +268,7 @@ export class Sim {
   addFoe(k, ang = this.rnd() * Math.PI * 2) {
     if (!isBoss(k) && this.foes.length >= MAX_ENEMIES + 30 * (this.live.length - 1)) return;
     const p = this.up[(this.rnd() * this.up.length) | 0], d = 320 + this.rnd() * 30, f = FOES[k];
-    const hp = k === K.cat ? 1 : f.hp * (1 + this.t / 125 + (this.t / 520) ** 2) * this.D.hp;
+    const hp = k === K.cat ? 1 : f.hp * foeHp(this.t) * this.D.hp * (this.surge ? SURGE_HP : 1);
     const e = { id: this.id(), k, x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d, hp, max: hp, r: f.r, kx: 0, ky: 0, hurt: -9, stun: 0, face: 1, fl: 0, cd: {}, mode: 'chase', mt: 1.5 + this.rnd() * 2, bag: 0, fast: 0, ax: -Math.cos(ang), ay: -Math.sin(ang) };
     this.foes.push(e);
     return e;
@@ -450,7 +457,7 @@ export class Sim {
 
   hit(e, dmg, ang, knock, src, owner) {
     if (e.hp <= 0) return;
-    if (owner) dmg *= 1 + 0.15 * (owner.p.aci || 0) + 0.05 * (owner.up.guc || 0);
+    if (owner) dmg *= 1 + 0.15 * (owner.p.aci || 0) + 0.1 * (owner.up.guc || 0);
     // Valiz önden gelen darbeyi keser; sersemlemiş scooterlı iki kat yer.
     const block = e.k === K.luggage && src !== 'tram' && Math.cos(ang) * e.ax + Math.sin(ang) * e.ay < -0.35;
     if (block) { dmg *= 0.2; knock *= 0.3; this.fx.push(['block', e.x | 0, e.y | 0]); }
@@ -485,7 +492,7 @@ export class Sim {
   hurt(p, dmg, e) {
     if (this.t < p.safe || p.down) return;
     p.safe = this.t + 0.55;
-    dmg *= this.D.dmg; p.hp -= dmg;
+    dmg *= this.D.dmg * foeDmg(this.t); p.hp -= dmg;
     if (e?.k === K.boss && p.w.simit) p.stolen = this.t + 5; // Dev Martı bir simidi kapar
     this.fx.push(['ouch', p.id, Math.round(dmg)]);
     if (p.hp > 0) return;
@@ -764,7 +771,7 @@ export class Sim {
   }
   makeOffer(p) {
     const draw = (from, n) => { const out = []; from = [...from]; while (out.length < n && from.length) out.push(from.splice((this.rnd() * from.length) | 0, 1)[0]); return out; };
-    const ws = WEAPONS.filter(k => (p.w[k] || (Object.keys(p.w).length < WEAPON_SLOTS ? 0 : MAX_LV)) < MAX_LV), ps = PASSIVES.filter(k => (p.p[k] || 0) < MAX_LV);
+    const ws = WEAPONS.filter(k => (p.w[k] || (Object.keys(p.w).length < slotsOf(p) ? 0 : MAX_LV)) < MAX_LV), ps = PASSIVES.filter(k => (p.p[k] || 0) < MAX_LV);
     const first = draw(ws, 1);
     const rest = draw([...ws, ...ps].filter(k => !first.includes(k)), 3 - first.length);
     const offer = [...first, ...rest];

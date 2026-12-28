@@ -17,13 +17,13 @@ function bot(s, p) {
   if (g) { ax += ((g.x - p.x) / (gd || 1)) * 0.9; ay += ((g.y - p.y) / (gd || 1)) * 0.9; }
   move(p, ax, ay, DT, s);
 }
-export function run(chars, seed, diff, up, max = 1200, map = process.env.MAP) {
+export function run(chars, seed, diff, up, max = 1200, map = process.env.MAP, skill = 1) {
   const s = new Sim(chars.map((ch, i) => ({ name: 'p' + i, ch, up })), seed, diff, map);
   const log = [];
   while (s.phase !== 'over' && s.t < max) {
     if (s.phase === 'level') { for (const p of s.live) if (!p.picked) s.pick(p.id, 0); continue; }
     for (const p of s.up) bot(s, p);
-    const h = s.hurt; if (process.env.BALANCE && !s.dmgBy) { s.dmgBy = {}; s.hurt = function (p, d, e) { const was = p.hp; h.call(this, p, d, e); const k = Object.keys(K).find(n => K[n] === e?.k) || 'atış'; this.dmgBy[k] = (this.dmgBy[k] || 0) + Math.round(was - p.hp); }; }
+    if (skill !== 1 && !Object.hasOwn(s, 'hurt')) s.hurt = (p, d, e) => Sim.prototype.hurt.call(s, p, d * skill, e);
     s.step(DT); s.fx.length = 0;
     if ((s.t / 60 | 0) >= log.length) log.push([s.level, s.foes.length, s.kills]);
   }
@@ -96,18 +96,25 @@ test('yeni silahlar vurur, zar seker, midye basınca patlar', () => {
   }
 });
 
-test('boss sandık bırakır, sandık yükseltir, silah yuvası 5 ile sınırlı', () => {
+test('boss sandık bırakır, sandık yükseltir, silah yuvası dükkânla artar', () => {
   const s = new Sim([{ name: 'a', ch: 'simitci' }], 5), p = s.players[0]; p.max = p.hp = 1e9; s.t = 179.99; s.wave = 4;
   s.step(DT); s.foes = s.foes.filter(f => f.k === K.burger); const e = s.foes.find(f => f.k === K.burger); assert.ok(e);
   s.hit(e, 1e9, 0, 0, 'simit', p); const c = s.loot.find(l => l.k === K.chest); p.x = c.x; p.y = c.y; s.step(DT);
   assert.equal(s.foes.filter(f => f.k === K.slider).length, 7); assert.ok(p.w.simit > 1); assert.equal(s.phase, 'play'); assert.ok(s.gold >= 20);
-  p.w = { simit: 1, balik: 1, bicak: 1, cay: 1, zar: 1 };
-  for (let i = 0; i < 50; i++) assert.ok(s.makeOffer(p).every(k => !['midye', 'marti', 'darbuka'].includes(k)));
+  p.w = { simit: 1, balik: 1, bicak: 1 }; const fresh = () => Array.from({ length: 50 }, () => s.makeOffer(p)).flat().some(k => ['cay', 'zar', 'midye', 'marti', 'darbuka'].includes(k) && !p.w[k]);
+  assert.ok(!fresh()); p.up = { yuva: 1 }; assert.ok(fresh()); p.w.cay = 1; assert.ok(!fresh());
+});
+
+test('tempo: dakika başı baskın, sonrası sakin, boss dakikası bossa kalır', () => {
+  const came = (from, sec) => { const s = new Sim([{ name: 'a', ch: 'simitci' }], 5), p = s.players[0]; p.w = {}; p.max = p.hp = 1e9; s.t = from; s.wave = 99; s.bossN = 99; s.tram.at = 1e9; for (let i = 0; i < sec * 60; i++) s.step(DT); return s.foes.length; };
+  assert.ok(came(240.1, 15) > came(265, 15) * 3);
+  const s = new Sim([{ name: 'a', ch: 'simitci' }], 5); s.t = 299.99; s.wave = 5; s.spawn = 1e9; s.bossN = 1; for (let i = 0; i < 4; i++) s.spawnFoes(s.t += DT);
+  assert.deepEqual(s.foes.map(f => f.k), [K.boss]); assert.ok(!s.surge);
 });
 
 test('kalıcı güçler ve ikinci hayat işler, zorluk canı artırır', () => {
   const s = new Sim([{ name: 'a', ch: 'simitci', up: { can: 5, hayat: 1 } }], 5, 'kabus'), p = s.players[0];
-  assert.ok(s.addFoe(K.pigeon).hp > 12); assert.equal(p.max, 150); s.hurt(p, 999); assert.ok(!p.down); s.t += 4; s.hurt(p, 999); assert.ok(p.down);
+  assert.ok(s.addFoe(K.pigeon).hp > 12); assert.equal(p.max, 175); s.hurt(p, 999); assert.ok(!p.down); s.t += 4; s.hurt(p, 999); assert.ok(p.down);
 });
 
 test('bosslar: hepsi saldırır, final yenilince tur kazanılır', () => {
@@ -164,10 +171,9 @@ test('açılma zinciri', () => {
   assert.deepEqual(load('{bozuk'), blank()); assert.equal(load('{"gold":-5,"up":{"can":99}}').up.can, 5);
 });
 
+// BALANCE=karakter:zorluk:güç:yuva[:ustalık] Ustalık, botun yediği hasarın çarpanı; 0.5 iyi kaçan oyuncu gibi.
 if (process.env.BALANCE) {
-  const [c, diff, u] = process.env.BALANCE.split(':'), up = { can: +u, guc: +u, hiz: +u, goz: +u };
-  for (let seed = 1; seed <= 3; seed++) {
-    const s = run(c.split('+'), seed * 77, diff, up);
-    console.log(process.env.BALANCE.padEnd(30), s.won ? 'KAZANDI' : 'kaybetti', (s.t | 0) + 's', 'lv', s.level, 'yenen', s.beaten.length, 'altın', s.gold, JSON.stringify(s.dmgBy));
-  }
+  const [c, diff, u, slots = 0, skill = 1] = process.env.BALANCE.split(':'), up = { can: +u, guc: +u, hiz: +u, goz: +u, yuva: +slots };
+  const all = Array.from({ length: +process.env.N || 6 }, (_, i) => run(c.split('+'), (i + 1) * 77, diff, up, 1200, process.env.MAP, +skill));
+  console.log((process.env.MAP || 'taksim').padEnd(9), process.env.BALANCE.padEnd(22), 'kazandı', all.filter(s => s.won).length + '/' + all.length, 'süre', all.map(s => s.t | 0).sort((a, b) => a - b).join(' '), 'altın', Math.round(all.reduce((a, s) => a + s.gold, 0) / all.length), 'sv', Math.round(all.reduce((a, s) => a + s.level, 0) / all.length));
 }
