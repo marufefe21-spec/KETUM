@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Sim, move, K, BOSSES, BOOK, MAX_LV, CHAR_IDS } from '../js/sim.js';
-import { blank, load, settle, buy, isOpen } from '../js/meta.js';
+import { Sim, move, K, BOSSES, BOOK, MAX_LV, CHAR_IDS, isBoss } from '../js/sim.js';
+import { blank, load, settle, buy, isOpen, resetUp } from '../js/meta.js';
 
 const DT = 1 / 60;
 // Basit bot: en yakın düşmanlardan kaçar, boncuklara gider.
 function bot(s, p) {
   let ax = 0, ay = 0;
-  for (const e of [...s.foes, ...s.shots.filter(b => b.k === K.guano)]) {
-    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, r = e.k >= K.boss && e.k <= K.ghost ? 100 : 52;
+  for (const e of [...s.foes, ...s.shots.filter(b => b.k === K.guano || b.k === K.bullet)]) {
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, r = isBoss(e.k) ? 100 : 52;
     if (e.mode === 'aim' || e.mode === 'dive' || (e.k === K.ice && d < 230)) { const side = (e.id + (e.n || 0)) % 2 ? 1 : -1; if (d < 330) { ax += (-dy / d) * side * 4 + (dx / d); ay += (dx / d) * side * 4 + (dy / d); } }
     if (d < r) { ax += (dx / d) * (r / d) ; ay += (dy / d) * (r / d); }
   }
@@ -17,8 +17,8 @@ function bot(s, p) {
   if (g) { ax += ((g.x - p.x) / (gd || 1)) * 0.9; ay += ((g.y - p.y) / (gd || 1)) * 0.9; }
   move(p, ax, ay, DT, s);
 }
-export function run(chars, seed, diff, up, max = 1200) {
-  const s = new Sim(chars.map((ch, i) => ({ name: 'p' + i, ch, up })), seed, diff);
+export function run(chars, seed, diff, up, max = 1200, map = process.env.MAP) {
+  const s = new Sim(chars.map((ch, i) => ({ name: 'p' + i, ch, up })), seed, diff, map);
   const log = [];
   while (s.phase !== 'over' && s.t < max) {
     if (s.phase === 'level') { for (const p of s.live) if (!p.picked) s.pick(p.id, 0); continue; }
@@ -111,12 +111,12 @@ test('kalıcı güçler ve ikinci hayat işler, zorluk canı artırır', () => {
 });
 
 test('bosslar: hepsi saldırır, final yenilince tur kazanılır', () => {
-  for (const b of BOSSES) {
-    const s = new Sim([{ name: 'a', ch: 'cayci' }], 5), p = s.players[0]; p.max = p.hp = 1e9; p.w = {}; s.t = b.at - 0.01; s.wave = 99; s.bossN = BOSSES.indexOf(b);
+  for (const [map, list] of Object.entries(BOSSES)) for (const b of list) {
+    const s = new Sim([{ name: 'a', ch: 'cayci' }], 5, 'normal', map), p = s.players[0]; p.max = p.hp = 1e9; p.w = {}; s.t = b.at - 0.01; s.wave = 99; s.bossN = list.indexOf(b);
     s.step(DT); const e = s.boss, kinds = new Set(); assert.equal(e.k, b.k);
     for (let i = 0; i < 60 * 25; i++) { s.foes = s.foes.filter(f => f === e); s.xp = 0; move(p, Math.cos(i / 200), Math.sin(i / 200), DT, s); s.step(DT); for (const f of s.fx.splice(0)) kinds.add(f[0]); }
-    assert.ok(Number.isFinite(e.x)); assert.ok(kinds.has({ [K.burger]: 'slam', [K.boss]: 'screech', [K.selfie]: 'flash', [K.ice]: 'hook', [K.ghost]: 'ouch' }[b.k]), b.k + ' ' + [...kinds]);
-    s.hit(e, 1e9, 0, 0, 'simit', p); assert.equal(s.won, b.k === K.ghost);
+    assert.ok(Number.isFinite(e.x)); assert.ok(kinds.has({ [K.burger]: 'slam', [K.boss]: 'screech', [K.selfie]: 'flash', [K.ice]: 'hook', [K.ghost]: 'ouch', [K.builder]: 'build', [K.metro]: 'horn', [K.tekel]: 'phone' }[b.k]), b.k + ' ' + [...kinds]);
+    s.hit(e, 1e9, 0, 0, 'simit', p); assert.equal(s.won, b === list.at(-1));
   }
 });
 
@@ -134,6 +134,24 @@ test('yeni düşmanlar: martı çalar ve geri verir, valiz önden keser, kedi te
   [s, p] = fresh(); e = put(s, K.cat, 50, 30); s.hit(e, 1, 0, 0, 'simit', p); assert.ok(e.hp <= 0);
 });
 
+test('Esenyurt: keko atılır, silahlı sıkar, emlakçı yavaşlatır, kurye sos döker, dolmuş yolcu indirir, bina yol keser', () => {
+  const fresh = () => { const s = new Sim([{ name: 'a', ch: 'simitci' }], 5, 'normal', 'esenyurt'), p = s.players[0]; p.w = {}; p.max = p.hp = 1e9; s.spawn = 1e9; s.wave = 99; s.tram.at = 1e9; s.t = 1; return [s, p]; };
+  const put = (s, k, x, y) => Object.assign(s.addFoe(k), { x, y, hp: 1e4 }), play = (s, sec, fn) => { for (let i = 0; i < sec * 60; i++) { s.step(DT); fn?.(); } };
+  let [s, p] = fresh(), e = put(s, K.knife, 55, 30), dash = false; play(s, 4, () => { dash ||= e.mode === 'dive'; }); assert.ok(dash);
+  [s, p] = fresh(); put(s, K.gunner, 150, 30); let shot = false; play(s, 6, () => { shot ||= s.shots.some(b => b.k === K.bullet); }); assert.ok(shot && p.hp < 1e9);
+  [s, p] = fresh(); put(s, K.agent, 10, 30); play(s, 0.2); assert.ok(p.slow > s.t);
+  const x0 = p.x; move(p, 1, 0, 0.1, s); assert.ok(p.x - x0 < 6);
+  [s, p] = fresh(); put(s, K.courier, 200, 30); let wet = 0; play(s, 8, () => { wet = Math.max(wet, s.sauces.length); }); assert.ok(wet >= 2);
+  [s, p] = fresh(); put(s, K.dolmus, 220, 30); play(s, 8); assert.ok(s.foes.filter(f => f.k === K.passenger).length >= 4);
+  [s, p] = fresh(); s.walls.push({ id: 1, k: K.wall, x: 60, y: p.y, end: 99, fl: 0 }); for (let i = 0; i < 120; i++) move(p, 1, 0, DT, s); assert.ok(p.x <= 37);
+});
+
+test('dükkân: sıfırlama yalnız harcananı geri verir, denemede altın bitmez', () => {
+  const s = blank(); s.gold = 200; buy(s, 'can'); buy(s, 'can'); assert.equal(s.gold, 80); resetUp(s); assert.equal(s.gold, 200); assert.equal(s.up.can, 0);
+  s.all = true; for (let i = 0; i < 5; i++) assert.ok(buy(s, 'guc')); assert.ok(!buy(s, 'guc')); resetUp(s); assert.equal(s.gold, 200);
+  const old = load('{"gold":5,"up":{"can":2,"hayat":1}}'); resetUp(old); assert.equal(old.gold, 5 + 40 + 80 + 300); // eski kayıtta harcanan yazmaz
+});
+
 test('açılma zinciri', () => {
   const s = blank(); assert.ok(isOpen(s, 'simitci') && isOpen(s, 'balikci') && !isOpen(s, 'donerci') && isOpen(s, 'normal') && !isOpen(s, 'zor'));
   settle(s, { t: 181, won: false, diff: 'normal', gold: 10 }); assert.ok(isOpen(s, 'donerci') && !isOpen(s, 'cayci'));
@@ -142,7 +160,7 @@ test('açılma zinciri', () => {
   assert.deepEqual(settle(s, { t: 330, won: true, diff: 'kabus', gold: 100 }).opened, ['darbukaci']);
   assert.equal(s.gold, 10 + 10 + 15 + 220); assert.ok(buy(s, 'can')); assert.equal(s.up.can, 1);
   assert.ok(isOpen(s, 'esenyurt') && !isOpen(blank(), 'esenyurt') && isOpen(blank(), 'taksim'));
-  assert.deepEqual(load(JSON.stringify({ seen: [K.cat, 999, 'x', K.cat] })).seen, [K.cat]); assert.deepEqual(load('{"seen":5}').seen, []); assert.ok(BOSSES.every(b => BOOK[b.k]));
+  assert.deepEqual(load(JSON.stringify({ seen: [K.cat, 999, 'x', K.cat] })).seen, [K.cat]); assert.deepEqual(load('{"seen":5}').seen, []); assert.ok(Object.values(BOSSES).flat().every(b => BOOK[b.k]));
   assert.deepEqual(load('{bozuk'), blank()); assert.equal(load('{"gold":-5,"up":{"can":99}}').up.can, 5);
 });
 

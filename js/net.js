@@ -101,7 +101,7 @@ export function encode(sim, pid, fx) {
   return {
     t: 's', time: r1(sim.t * 100) / 100, ph: sim.phase, won: sim.won, lv: sim.level, xp: sim.xp, need: sim.need, kills: sim.kills, left: r1(sim.levelLeft),
     tram: { st: sim.tram.st, x: Math.round(sim.tram.x), y: sim.tram.y, dir: sim.tram.dir }, boss: sim.boss && { hp: sim.boss.hp, max: sim.boss.max, k: sim.boss.k }, gold: sim.gold, beaten: sim.beaten,
-    pl: sim.players.map(p => ({ x: r1(p.x), y: r1(p.y), dx: p.dx, dy: p.dy, face: p.face, mv: p.mv, hp: p.hp, max: p.max, down: p.down, rev: r1(p.rev * 10) / 10, gone: p.gone, w: p.w, p: p.p, fu: p.fu, sn: p.sn, at: r1(p.at * 100) / 100, picked: p.picked, frozen: p.frozen, pull: p.pull })),
+    pl: sim.players.map(p => ({ x: r1(p.x), y: r1(p.y), dx: p.dx, dy: p.dy, face: p.face, mv: p.mv, hp: p.hp, max: p.max, down: p.down, rev: r1(p.rev * 10) / 10, gone: p.gone, w: p.w, p: p.p, fu: p.fu, sn: p.sn, at: r1(p.at * 100) / 100, picked: p.picked, slow: r1(p.slow * 10) / 10, frozen: p.frozen, pull: p.pull })),
     offer: me.offer, fx: [...key, ...hits], ox, oy, e: buf,
   };
 }
@@ -113,7 +113,7 @@ export class RemoteView {
     this.diff = Object.hasOwn(DIFFS, diff) ? diff : 'normal'; this.gold = 0; this.beaten = [];
     this.me = you; this.t = 0; this.phase = 'play'; this.level = 1; this.xp = 0; this.need = 5; this.kills = 0; this.levelLeft = 0; this.won = false; this.boss = null;
     this.tram = { st: 0, x: 0, y: 0, dir: 1 }; this.fx = []; this.ents = new Map(); this.lists = [[]]; this.last = 0; this.gap = 0.07;
-    this.players = roster.map((r, id) => ({ id, name: r.name, ch: r.ch, up: r.up, frozen: 0, pull: null, x: 0, y: 0, dx: 1, dy: 0, face: 1, hp: 1, max: 1, w: {}, p: {}, fu: 0, sn: 0, at: -9, down: false, rev: 0, gone: false, offer: null }));
+    this.players = roster.map((r, id) => ({ id, name: r.name, ch: r.ch, up: r.up, frozen: 0, slow: 0, pull: null, x: 0, y: 0, dx: 1, dy: 0, face: 1, hp: 1, max: 1, w: {}, p: {}, fu: 0, sn: 0, at: -9, down: false, rev: 0, gone: false, offer: null }));
   }
   apply(m) {
     const now = performance.now() / 1000, first = !this.last;
@@ -144,5 +144,6 @@ export class RemoteView {
     if (this.tram.st === 2) { this.tram.x += this.tram.dir * 380 * dt; this.tram.x += (this.tram.tx + this.tram.dir * 15 - this.tram.x) * Math.min(1, dt * 5); }
   }
   get sauces() { return this.lists[0].filter(e => e.k === K.sauce); }
+  get walls() { return this.lists[0].filter(e => e.k === K.wall); }
   get stale() { return this.last && performance.now() / 1000 - this.last > 2.5; }
 }

@@ -1,13 +1,15 @@
-import { actor, icon, die, prop, tramSprite, PEOPLE, INK } from './sprites.js';
+import { actor, icon, bubble, die, prop, tramSprite, PEOPLE, INK } from './sprites.js';
 import { K, isBoss, TILE, simitRadius, simitAngle, donerAngle } from './sim.js';
 
-export const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss', [K.burger]: 'burger', [K.selfie]: 'selfie', [K.ice]: 'ice', [K.ghost]: 'ghost', [K.slider]: 'slider', [K.thief]: 'thief', [K.luggage]: 'luggage', [K.cat]: 'cat', [K.scooter]: 'scooter', [K.balloon]: 'balloon', [K.busker]: 'busker' };
-const TALL = { [K.pigeon]: 6, [K.slider]: 8, [K.thief]: 18, [K.cat]: 8, [K.boss]: 26, [K.burger]: 28, [K.selfie]: 42, [K.ice]: 42, [K.ghost]: 30 }; // vuruş yazısının yüksekliği
-const ITEM = { [K.gem]: 'gem', [K.gem2]: 'gem2', [K.tea]: 'cay', [K.guano]: 'guano', [K.fish]: 'balik', [K.mine]: 'midye', [K.coin]: 'coin', [K.chest]: 'chest' };
+export const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss', [K.burger]: 'burger', [K.selfie]: 'selfie', [K.ice]: 'ice', [K.ghost]: 'ghost', [K.slider]: 'slider', [K.thief]: 'thief', [K.luggage]: 'luggage', [K.cat]: 'cat', [K.scooter]: 'scooter', [K.balloon]: 'balloon', [K.busker]: 'busker',
+  [K.knife]: 'knife', [K.gunner]: 'gunner', [K.agent]: 'agent', [K.courier]: 'courier', [K.dolmus]: 'dolmus', [K.passenger]: 'passenger', [K.builder]: 'builder', [K.metro]: 'metro', [K.tekel]: 'tekel' };
+const RIDES = new Set([K.scooter, K.courier, K.dolmus, K.metro]), WARN = new Set([K.scooter, K.courier, K.dolmus, K.gunner]);
+const TALL = { [K.pigeon]: 6, [K.slider]: 8, [K.thief]: 18, [K.cat]: 8, [K.boss]: 26, [K.burger]: 28, [K.selfie]: 42, [K.ice]: 42, [K.ghost]: 30, [K.builder]: 42, [K.metro]: 26, [K.tekel]: 42, [K.dolmus]: 24 }; // vuruş yazısının yüksekliği
+const ITEM = { [K.gem]: 'gem', [K.gem2]: 'gem2', [K.tea]: 'cay', [K.guano]: 'guano', [K.fish]: 'balik', [K.mine]: 'midye', [K.coin]: 'coin', [K.chest]: 'chest', [K.bullet]: 'bullet' };
 const PROPS = [['monument', 430, 175], ['tree', 70, 108], ['tree', 138, 84], ['tree', 205, 126], ['bench', 122, 168], ['bench', 545, 205], ['metro', 575, 110], ['cart', 335, 400], ['kiosk', 215, 445],
   ['lamp', 30, 262], ['lamp', 262, 262], ['lamp', 500, 262], ['lamp', 120, 385], ['lamp', 440, 385], ['tree', 590, 440], ['tree', 40, 470]];
 const ESENYURT = [['tower', 70, 205], ['tower', 170, 190], ['skeleton', 566, 200], ['sale', 470, 222], ['emlak', 292, 200], ['pole', 250, 228], ['pole', 520, 408], ['bin', 236, 218],
-  ['stop', 300, 390], ['car', 64, 432], ['car2', 146, 432], ['car', 228, 474], ['minibus', 590, 474], ['emlak', 470, 470], ['sapling', 20, 392], ['sapling', 262, 392]];
+  ['stop', 300, 390], ['car', 64, 432], ['car2', 146, 432], ['car', 228, 474], ['car2', 590, 474], ['emlak', 470, 470], ['sapling', 20, 392], ['sapling', 262, 392]];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const rnd = (a, b) => a + Math.random() * (b - a);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -163,7 +165,7 @@ export class Renderer {
         const [x, y, k, ang, face] = a;
         if (k === K.cat) { this.anims.push({ t: 'huff', x, y, ang, life: 0.9, max: 0.9 }); continue; } // küsüp gider
         this.anims.push({ t: 'body', k, face, ang, x, y, life: 0.42, max: 0.42, spin: rnd(3, 6) * (Math.cos(ang) < 0 ? -1 : 1) });
-        if (isBoss(k)) { this.burst(x, y - 24, 70, { col: { [K.burger]: ['#d9822f', '#c2331f', '#ffe9b0'], [K.selfie]: ['#ff5f9e', '#ffd23e', '#fff'], [K.ice]: ['#c92f35', '#ff9fc4', '#fff'], [K.ghost]: ['#8dffcf', '#3f7f86', '#fff'] }[k] || ['#fff', '#c5cddb', '#35304a', '#e0913a'], sp: 180, g: 40, life: 1.6, z: 4, flut: 1 }); this.anims.push({ t: 'boom', x, y, r: 80, life: 0.5, max: 0.5 }); this.jolt(7); }
+        if (isBoss(k)) { this.burst(x, y - 24, 70, { col: { [K.burger]: ['#d9822f', '#c2331f', '#ffe9b0'], [K.selfie]: ['#ff5f9e', '#ffd23e', '#fff'], [K.ice]: ['#c92f35', '#ff9fc4', '#fff'], [K.ghost]: ['#8dffcf', '#3f7f86', '#fff'], [K.builder]: ['#ffd23e', '#e8763a', '#fff'], [K.metro]: ['#eef1f4', '#1fa3a8', '#ffb03b'], [K.tekel]: ['#27324f', '#ffd23e', '#fff'] }[k] || ['#fff', '#c5cddb', '#35304a', '#e0913a'], sp: 180, g: 40, life: 1.6, z: 4, flut: 1 }); this.anims.push({ t: 'boom', x, y, r: 80, life: 0.5, max: 0.5 }); this.jolt(7); }
         else if (k === K.pigeon || k === K.thief) this.burst(x, y - 6, 7, { col: ['#a9acc0', '#666985', '#fff'], sp: 60, g: 30, life: 0.8, z: 2, flut: 1 });
         else if (k === K.flyer) this.burst(x, y - 16, 9, { col: ['#f3efe6', '#fff', '#d8505a'], sp: 80, g: 45, life: 1, z: 4, flut: 1 });
         else if (k === K.tourist) this.burst(x, y - 16, 8, { col: ['#e8c867', '#7fae8e', '#d9c08c', '#a9dbe8'], sp: 90, g: 200, life: 0.55, z: 3 });
@@ -191,7 +193,7 @@ export class Renderer {
         const p = P(a[0]); if (!p) continue;
         this.anims.push({ t: 'ring', p, life: 0.5, max: 0.5 });
         this.burst(p.x, p.y - 12, 26, { col: ['#ffd23e', '#fff', '#ff6b5e', '#6fd0f5'], sp: 140, g: 0, life: 0.6, z: 3 }); this.jolt(3);
-      } else if (type === 'level') for (const p of view.players) if (!p.gone) this.anims.push({ t: 'ring', p, life: 0.6, max: 0.6 });
+      } else if (type === 'level') { for (const p of view.players) if (!p.gone) this.anims.push({ t: 'ring', p, life: 0.6, max: 0.6 }); }
       else if (type === 'screech') this.jolt(5);
       else if (type === 'boom') {
         const [x, y, r] = a; this.anims.push({ t: 'boom', x, y, r, life: 0.32, max: 0.32 });
@@ -200,6 +202,8 @@ export class Renderer {
       else if (type === 'pop') { const [x, y] = a; this.anims.push({ t: 'boom', x, y: y - 24, r: 30, life: 0.25, max: 0.25 }); this.burst(x, y - 26, 26, { col: ['#d8505a', '#e8c04a', '#5fa8d8', '#7fbf6a'], sp: 190, g: 120, life: 0.7, z: 3, flut: 1 }); }
       else if (type === 'beat') { const p = P(a[0]); if (p) { this.anims.push({ t: 'beat', p, r: a[1], big: a[2], life: 0.38, max: 0.38 }); if (a[2]) this.jolt(2.5); } }
       else if (type === 'duses') { const p = P(a[0]); if (p) this.nums.push({ s: '6-6', x: p.x, y: p.y - 48, vy: -50, life: 1.1, col: '#ffd23e', z: 2 }); }
+      else if (type === 'say' || type === 'phone') this.anims.push({ t: 'say', x: a[0], y: a[1] - (type === 'phone' ? 84 : 44), s: type === 'phone' ? 'ALO' : a[2], life: 1.3, max: 1.3 });
+      else if (type === 'build') { this.burst(a[0], a[1], 24, { col: ['#c9b08a', '#a4a7b0', '#8d93a3'], sp: 190, g: 60, life: 0.7, z: 4 }); this.jolt(4); }
       else if (type === 'flash') { this.anims.push({ t: 'flash', x: a[0], y: a[1], life: 0.3, max: 0.3 }); }
       else if (type === 'freeze') { const p = P(a[0]); if (p) this.burst(p.x, p.y - 16, 14, { col: ['#fff', '#fff3b0'], sp: 70, g: 0, life: 0.6, z: 2 }); }
       else if (type === 'hook') this.anims.push({ t: 'hook', x: a[0], y: a[1], x1: a[2], y1: a[3], life: 0.55, max: 0.55 });
@@ -226,6 +230,8 @@ export class Renderer {
     const cx = Math.round(this.cam.x - w / 2 + rnd(-1, 1) * this.shake), cy = Math.round(this.cam.y - 10 - h / 2 + rnd(-1, 1) * this.shake);
     g.setTransform(1, 0, 0, 1, 0, 0);
     const base = ground(view.map), props = SCENE[view.map].props;
+    // Büyük binanın arkasında kalan her düşman görünsün diye bina saydamlaşır.
+    const foes = view.lists.flat().filter(e => KIND[e.k]), covers = (im, wx, wy) => im.width > 80 && foes.some(e => Math.abs(e.x - wx) < im.width / 2 && e.y < wy && e.y > wy - im.height);
     const tx0 = Math.floor(cx / TILE.w), ty0 = Math.floor(cy / TILE.h), jobs = [];
     for (let ty = ty0; ty * TILE.h < cy + h + 90; ty++) for (let tx = tx0 - 1; tx * TILE.w < cx + w + 40; tx++) {
       const ox = tx * TILE.w - cx, oy = ty * TILE.h - cy;
@@ -234,7 +240,7 @@ export class Renderer {
         const im = prop(n), x = ox + px - (im.width >> 1), y = oy + py - im.height;
         if (x > w || x + im.width < 0 || y > h || y + im.height < 0) continue;
         const wx = px + tx * TILE.w, wy = py + ty * TILE.h;
-        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height || (im.height > 60 && im.width > 40 && Math.abs(my.x - wx) < im.width / 2 + 50 && my.y < wy + 30 && my.y > wy - im.height - 40);
+        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height || (im.height > 60 && im.width > 40 && Math.abs(my.x - wx) < im.width / 2 + 50 && my.y < wy + 30 && my.y > wy - im.height - 40) || covers(im, wx, wy);
         jobs.push([wy, () => { if (im.width > 50) { g.fillStyle = 'rgba(28,16,36,.32)'; g.fillRect(x + 1, y + im.height - 4, im.width - 2, 7); } else this.shadow(px + ox, py + oy - 1, im.width * 0.4); if (hides) g.globalAlpha = 0.45; g.drawImage(im, x, y); g.globalAlpha = 1; }]);
       }
     }
@@ -251,12 +257,13 @@ export class Renderer {
       if (!see(e, 90)) continue;
       const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
       if (KIND[e.k]) jobs.push([e.y + (isBoss(e.k) ? 60 : 0), () => this.foe(e, x, y, t)]);
+      else if (e.k === K.wall) { e.born ??= this.clock; const im = prop('blok'), H = Math.round(im.height * Math.min(1, (this.clock - e.born) * 5)); jobs.push([e.y + 10, () => { g.fillStyle = 'rgba(28,16,36,.32)'; g.fillRect(x - 21, y + 7, 42, 6); if (H > 0) g.drawImage(im, 0, 0, im.width, H, x - 22, y + 11 - H, im.width, H); }]); }
       else if (e.k === K.fish) jobs.push([e.y + 8, () => { this.shadow(x, y + 10, 5); this.spin(icon('balik'), x, y, (e.fl / 32) * Math.PI * 2 + Math.sin(t * 30 + e.id) * 0.25); }]);
       else if (e.k === K.die) jobs.push([e.y + 8, () => { this.shadow(x, y + 10, 5); this.spin(die(e.fl & 7), x, y - Math.abs(Math.sin(t * 12 + e.id)) * 8, t * 14 + e.id); }]);
       else if (e.k === K.gull) jobs.push([e.y + 30, () => { this.shadow(x, y + 24, 5); const s = icon('marti'); g.save(); g.translate(x, y); if (e.fl & 1) g.scale(-1, 1); if (e.fl & 8) g.rotate(0.35); g.drawImage(s, -12, -10); g.restore(); }]);
       else if (e.k === K.sauce) { g.globalAlpha = 0.9; this.disc(x, y, 31, '#6e1c14'); this.disc(x, y, 29, '#b8321f'); this.disc(x - 8, y - 3, 11, '#e0583a'); this.disc(x + 13, y + 4, 5, '#e0583a'); g.globalAlpha = 1; }
       else {
-        const im = icon(ITEM[e.k]), bob = e.k === K.guano || e.k === K.mine || e.k === K.chest ? 0 : Math.round(Math.sin(this.clock * 4 + e.id) * 1.4);
+        const im = icon(ITEM[e.k]), bob = e.k === K.guano || e.k === K.mine || e.k === K.chest || e.k === K.bullet ? 0 : Math.round(Math.sin(this.clock * 4 + e.id) * 1.4);
         this.shadow(x, y + 1, im.width * 0.3);
         g.drawImage(im, x - (im.width >> 1), y - im.height + 2 + bob);
         if (e.k === K.tea && (this.clock * 3 + e.id | 0) % 3 === 0 && Math.random() < 0.15) this.burst(e.x, e.y - 18, 1, { col: ['#fff'], sp: 5, g: -30, life: 0.8, z: 2 });
@@ -285,14 +292,15 @@ export class Renderer {
     const g = this.g, name = KIND[e.k], hurt = e.fl & 2 && (!isBoss(e.k) || (this.clock * 18 | 0) % 4 === 0), left = e.fl & 1, boss = isBoss(e.k), aim = boss && e.fl & 4, air = e.fl & 16;
     if (!air) e.air0 = 0; else e.air0 ||= this.clock;
     const z = air ? Math.sin(Math.min(1, (this.clock - e.air0) / 0.85) * Math.PI) * 90 : 0;
-    const fr = boss ? (t * (e.fl & 8 ? 14 : 5) | 0) % 2 : name === 'pigeon' ? (t * 14 + e.id | 0) % 4 : (t * (name === 'cat' ? 16 : name === 'flyer' ? 9 : name === 'scooter' ? 0 : 6) + e.id * (name !== 'scooter') | 0) % 4;
-    const im = actor(name, fr, left, hurt, !boss ? '' : e.k === K.selfie || e.k === K.ice ? (aim ? 1 : 0) : air ? 'jump' : e.k === K.boss && e.fl & 8 ? 'dive' : '');
+    const fr = boss ? (t * (e.fl & 8 ? 14 : 5) | 0) % 2 : name === 'pigeon' ? (t * 14 + e.id | 0) % 4 : (t * (name === 'cat' ? 16 : name === 'flyer' ? 9 : 6) + e.id | 0) % 4 * !RIDES.has(e.k);
+    const im = actor(name, fr, left, hurt, !boss ? (e.k === K.knife && e.fl & 8) || (e.k === K.gunner && e.fl & 4) ? 1 : '' : e.fl & 64 ? 'phone' : [K.selfie, K.ice, K.builder, K.tekel].includes(e.k) ? (aim ? 1 : 0) : air ? 'jump' : e.k === K.boss && e.fl & 8 ? 'dive' : '');
     const fly = name === 'thief' ? (e.fl & 8 ? 6 : 16) + Math.round(Math.sin(t * 5 + e.id) * 2) : name === 'pigeon' ? 3 + Math.round(Math.sin(t * 7 + e.id) * 2) : e.k === K.boss ? 10 : e.k === K.ghost ? 5 + Math.round(Math.sin(t * 5) * 3) : Math.round(z);
-    this.shadow(x, y, e.k === K.ghost ? 52 : boss ? 26 : name === 'pigeon' ? 6 : 9);
+    if (e.k === K.metro || e.k === K.dolmus) { g.fillStyle = 'rgba(28,16,36,.32)'; g.fillRect(x - (im.width >> 1) + 2, y - 2, im.width - 4, 8); }
+    else this.shadow(x, y, e.k === K.courier ? 20 : e.k === K.ghost ? 52 : boss ? 26 : name === 'pigeon' ? 6 : 9);
     const scoot = e.k === K.scooter;
-    if (scoot && e.fl & 4) { g.fillStyle = (this.clock * 10 | 0) % 2 ? '#ff6b5e' : '#fff'; g.fillRect(x - 3, y - 60, 6, 9); g.fillRect(x - 3, y - 49, 6, 4); x += Math.round(Math.sin(t * 60)); }
-    if (scoot && e.fl & 8) this.burst(e.x, e.y, 1, { col: ['#8d8099', '#fff'], sp: 20, g: -20, life: 0.4, z: 3 });
-    if (scoot && e.fl & 32) for (let i = 0; i < 3; i++) { const a = this.clock * 5 + i * 2.1; g.fillStyle = '#ffd23e'; g.fillRect(Math.round(x + Math.cos(a) * 13), Math.round(y - 44 + Math.sin(a) * 4), 3, 3); }
+    if (WARN.has(e.k) && e.fl & 4) { g.fillStyle = (this.clock * 10 | 0) % 2 ? '#ff6b5e' : '#fff'; g.fillRect(x - 3, y - 60, 6, 9); g.fillRect(x - 3, y - 49, 6, 4); x += Math.round(Math.sin(t * 60)); }
+    if ((scoot || e.k === K.courier || e.k === K.dolmus || e.k === K.metro) && e.fl & 8) this.burst(e.x, e.y, 1, { col: ['#8d8099', '#fff'], sp: 20, g: -20, life: 0.4, z: 3 });
+    if ((scoot || e.k === K.dolmus || e.k === K.metro) && e.fl & 32) for (let i = 0; i < 3; i++) { const a = this.clock * 5 + i * 2.1; g.fillStyle = '#ffd23e'; g.fillRect(Math.round(x + Math.cos(a) * 13), Math.round(y - 44 + Math.sin(a) * 4), 3, 3); }
     if (e.k === K.thief && e.fl & 32) g.drawImage(icon('gem2'), x + (left ? -20 : 10), y - fly - 12);
     if (e.k === K.busker) { this.dots(x, y, 28 + (this.clock * 60 + e.id * 7) % 82, 'rgba(255,210,120,.5)', 2); if (Math.random() < 0.05) this.nums.push({ s: '♪', x: e.x + rnd(-14, 14), y: e.y - 40, vy: -40, life: 0.8, col: '#ffd23e', z: 1 }); }
     if (aim) x += Math.round(Math.sin(t * 60) * 2); // dalıştan önce titrer
@@ -343,13 +351,14 @@ export class Renderer {
         if (a.k !== K.boss) { if (f < 0.75 || (f * 40 | 0) % 2) this.spin(im, x + Math.cos(a.ang) * d, y + Math.sin(a.ang) * d * 0.7 - im.height / 2 - hop, f * a.spin, 1 - f * 0.3, 1 - f * 0.3); }
       } else if (a.t === 'pour') { g.fillStyle = '#ff9a72'; for (let i = 0; i < 9; i++) { const u = Math.min(1, f + i * 0.07); g.fillRect(Math.round(a.x0 + (a.x - a.x0) * u - cx), Math.round(a.y0 + (a.y - a.y0) * u - Math.sin(u * 3.14) * 22 - cy), 3, 3); } }
       else if (a.t === 'boom') { // piksel diskler: beyaz, sarı, kırmızı, duman
-        const r = a.r * (0.5 + 0.5 * Math.min(1, f * 3)); g.globalAlpha = f < 0.6 ? 0.9 : (1 - f) * 2.2;
+        const r = a.r * (0.5 + 0.5 * Math.min(1, f * 3)); g.globalAlpha = f < 0.6 ? 0.6 : (1 - f) * 1.5;
         this.ball(x, y - 4, r, f < 0.2 ? '#fff' : f < 0.5 ? '#ffd23e' : '#5a4a62'); if (f < 0.7) this.ball(x, y - 4, r * (0.75 - f * 0.5), f < 0.35 ? '#fff' : '#ff6b5e'); g.globalAlpha = 1;
       } else if (a.t === 'huff') { const c = actor('cat', (f * 24 | 0) % 4, Math.cos(a.ang) < 0); if (f < 0.7 || (f * 40 | 0) % 2) g.drawImage(c, Math.round(x + Math.cos(a.ang) * f * 170 - 14), Math.round(y + Math.sin(a.ang) * f * 90 - 20 - Math.abs(Math.sin(f * 16)) * 7)); if (f < 0.6) g.drawImage(digit('!', '#ff6b5e'), x + Math.cos(a.ang) * f * 170 - 5, y - 38 + Math.sin(a.ang) * f * 90, 10, 14); }
       else if (a.t === 'beat') {
         const px = a.p.x - cx, py = a.p.y - 6 - cy; for (const [d, c] of [[0, a.big ? '#ffd23e' : '#fff'], [0.18, '#c79bff'], [0.34, '#8a5fd0']]) { const q = f * 1.35 - d; if (q > 0 && q < 1) this.dots(px, py, a.r * q, c, a.big ? 4 : 3); }
-      } else if (a.t === 'flash') { g.globalAlpha = (1 - f) * 0.75; g.fillStyle = '#fff'; g.fillRect(0, 0, this.w, this.h); g.globalAlpha = 1; }
+      } else if (a.t === 'flash') { g.globalAlpha = (1 - f) * (calm.matches ? 0.3 : 0.75); g.fillStyle = '#fff'; g.fillRect(0, 0, this.w, this.h); g.globalAlpha = 1; }
       else if (a.t === 'hook') { const q = f < 0.3 ? f / 0.3 : 1 - (f - 0.3) / 0.7, n = 26; g.fillStyle = '#e6edf4'; for (let i = 0; i < n * q; i++) g.fillRect(Math.round(a.x + ((a.x1 - a.x) * i) / n - cx) - 1, Math.round(a.y - 30 + ((a.y1 - a.y + 18) * i) / n - cy) - 1, 4, 3); const hx = a.x + (a.x1 - a.x) * q - cx, hy = a.y - 30 + (a.y1 - a.y + 18) * q - cy; this.ball(hx, hy, 9, INK); this.ball(hx, hy, 8, '#ff9fc4'); this.ball(hx - 2, hy - 2, 3, '#ffd6e6'); }
+      else if (a.t === 'say') { const s = bubble(a.s); g.drawImage(s, x - 6, Math.round(y - s.height * 2 - f * 6), s.width * 2, s.height * 2); }
       else if (a.t === 'got') { const s = icon(a.k), up = Math.min(1, f * 5); g.drawImage(s, Math.round(a.p.x - cx - s.width / 2 + (a.i - 0.5) * 26 + 13), Math.round(a.p.y - cy - 46 - up * 16 - s.height / 2)); }
       else if (a.t === 'ring') { g.strokeStyle = f < 0.5 ? '#fff' : '#ffd23e'; g.lineWidth = Math.max(1, 5 * (1 - f)); g.beginPath(); g.ellipse(a.p.x - cx, a.p.y - 6 - cy, 10 + f * 60, 6 + f * 42, 0, 0, 7); g.stroke(); }
       return (a.life -= dt) > 0;

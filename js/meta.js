@@ -27,12 +27,13 @@ export const price = (s, k) => UPGRADES[k].cost * ((s.up[k] || 0) + 1);
 
 const int = (n, max) => Math.min(max, Math.max(0, Math.floor(Number(n)) || 0));
 export const cleanUp = up => Object.fromEntries(Object.entries(UPGRADES).map(([k, u]) => [k, int(up?.[k], u.max)]));
-export const blank = () => ({ gold: 0, up: cleanUp(), best: {}, wins: {}, marti: 0, seen: [], all: false });
+const paid = up => Object.entries(up).reduce((a, [k, l]) => a + (UPGRADES[k].cost * l * (l + 1)) / 2, 0);
+export const blank = () => ({ gold: 0, spent: 0, up: cleanUp(), best: {}, wins: {}, marti: 0, seen: [], all: false });
 export function load(json) {
   const s = blank(); let o;
   try { o = JSON.parse(json); } catch { return s; }
   if (!o || typeof o !== 'object') return s;
-  s.gold = int(o.gold, 1e7); s.up = cleanUp(o.up); s.marti = int(o.marti, 1e5); s.all = o.all === true;
+  s.gold = int(o.gold, 1e7); s.up = cleanUp(o.up); s.spent = int(o.spent ?? paid(s.up), 1e7); s.marti = int(o.marti, 1e5); s.all = o.all === true;
   if (Array.isArray(o.seen)) s.seen = Object.keys(BOOK).map(Number).filter(k => o.seen.includes(k));
   for (const d of Object.keys(DIFFS)) { if (o.best?.[d]) s.best[d] = int(o.best[d], 1e5); if (o.wins?.[d]) s.wins[d] = int(o.wins[d], 1e5); }
   return s;
@@ -45,6 +46,9 @@ export function settle(s, { t, won, diff, gold, beaten = [] }) {
   return { earned, opened: Object.keys(UNLOCKS).filter(id => isOpen(s, id) && !before.includes(id)) };
 }
 export function buy(s, k) {
-  const c = price(s, k); if (s.up[k] >= UPGRADES[k].max || s.gold < c) return false;
-  s.gold -= c; s.up[k]++; return true;
+  const c = price(s, k); if (s.up[k] >= UPGRADES[k].max || (!s.all && s.gold < c)) return false;
+  if (!s.all) { s.gold -= c; s.spent += c; } // denemede altın sınırsız
+  s.up[k]++; return true;
 }
+// Güçleri sıfırlar, gerçekten harcanan altını geri verir.
+export function resetUp(s) { s.gold += s.spent; s.spent = 0; s.up = cleanUp(); }
