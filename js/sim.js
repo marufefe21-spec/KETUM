@@ -11,6 +11,11 @@ export const DIFFS = {
   kabus: { name: 'Kâbus', hp: 2.2, dmg: 1.8, spawn: 1.4, gold: 2.2 },
 };
 
+export const MAPS = {
+  taksim: { name: 'Taksim', text: 'Meydan, İstiklal ve raydan çıkmayan tramvay.', ride: 'Tramvay', win: 'Hortlak Tramvay hurdaya çıktı.' },
+  esenyurt: { name: 'Esenyurt', text: 'Bitmeyen inşaatlar, satılık daireler ve metrobüs yolu.', ride: 'Metrobüs', win: 'Tekel Basan’ın telefonu bir daha çalmadı.' },
+};
+
 export const CHARS = {
   simitci: { name: 'Simitçi', w: 'simit', hp: 100, text: 'Simitler etrafında döner, yaklaşana çarpar.' },
   balikci: { name: 'Balıkçı', w: 'balik', hp: 95, text: 'En yakındaki düşmana uzaktan balık fırlatır.' },
@@ -50,16 +55,19 @@ export const FUSIONS = [
 ];
 
 // Ağda ve çizimde ortak kullanılan varlık türleri.
-export const K = { pigeon: 1, tourist: 2, flyer: 3, boss: 4, burger: 5, selfie: 6, ice: 7, ghost: 8, slider: 9, fish: 10, guano: 11, die: 12, gull: 13, gem: 20, gem2: 21, tea: 22, mine: 23, coin: 24, chest: 25, sauce: 26, thief: 30, luggage: 31, cat: 32, scooter: 33, balloon: 34, busker: 35 };
-export const isBoss = k => k >= K.boss && k <= K.ghost;
+export const K = { pigeon: 1, tourist: 2, flyer: 3, boss: 4, burger: 5, selfie: 6, ice: 7, ghost: 8, slider: 9, fish: 10, guano: 11, die: 12, gull: 13, gem: 20, gem2: 21, tea: 22, mine: 23, coin: 24, chest: 25, sauce: 26, thief: 30, luggage: 31, cat: 32, scooter: 33, balloon: 34, busker: 35, builder: 40, metro: 41, tekel: 42, knife: 50, gunner: 51, agent: 52, courier: 53, dolmus: 54, passenger: 55, bullet: 60, wall: 61 };
+export const isBoss = k => (k >= K.boss && k <= K.ghost) || (k >= K.builder && k <= K.tekel);
 // Sonuncusu turu bitirir.
-export const BOSSES = [
-  { at: 180, k: K.burger, name: 'Dev Islak Hamburger' },
-  { at: 300, k: K.boss, name: 'Dev Martı' },
-  { at: 480, k: K.selfie, name: 'Selfie Kraliçesi' },
-  { at: 660, k: K.ice, name: 'Dondurmacı Usta' },
-  { at: 900, k: K.ghost, name: 'Hortlak Tramvay' },
-];
+export const BOSSES = {
+  taksim: [
+    { at: 180, k: K.burger },
+    { at: 300, k: K.boss },
+    { at: 480, k: K.selfie },
+    { at: 660, k: K.ice },
+    { at: 900, k: K.ghost },
+  ],
+  esenyurt: [{ at: 240, k: K.builder }, { at: 540, k: K.metro }, { at: 900, k: K.tekel }],
+};
 const FOES = {
   [K.pigeon]: { hp: 6, sp: 56, dmg: 5, r: 6, xp: 1 },
   [K.tourist]: { hp: 24, sp: 36, dmg: 9, r: 9, xp: 3 },
@@ -76,17 +84,62 @@ const FOES = {
   [K.selfie]: { hp: 1500, sp: 44, dmg: 16, r: 18, xp: 0 },
   [K.ice]: { hp: 2100, sp: 46, dmg: 24, r: 18, xp: 0 },
   [K.ghost]: { hp: 1700, sp: 40, dmg: 28, r: 31, xp: 0 },
+  [K.knife]: { hp: 11, sp: 50, dmg: 8, r: 8, xp: 2 },
+  [K.gunner]: { hp: 20, sp: 44, dmg: 6, r: 8, xp: 4 },
+  [K.agent]: { hp: 20, sp: 58, dmg: 5, r: 8, xp: 3 },
+  [K.courier]: { hp: 18, sp: 60, dmg: 9, r: 11, xp: 4 },
+  [K.dolmus]: { hp: 90, sp: 34, dmg: 15, r: 20, xp: 12 },
+  [K.passenger]: { hp: 16, sp: 40, dmg: 6, r: 8, xp: 2 },
+  [K.builder]: { hp: 800, sp: 46, dmg: 16, r: 18, xp: 0 },
+  [K.metro]: { hp: 1700, sp: 170, dmg: 22, r: 30, xp: 0 },
+  [K.tekel]: { hp: 1600, sp: 44, dmg: 22, r: 18, xp: 0 },
 };
 
 // Kim ne zaman gelmeye başlar (sn) ve ne sıklıkta. Kediler sürü halinde gelir.
-const SPAWNS = [[K.pigeon, 0, 10], [K.tourist, 30, 7], [K.thief, 50, 1.4], [K.flyer, 75, 5], [K.cat, 90, 0.7], [K.luggage, 300, 2.2], [K.scooter, 320, 1.8], [K.balloon, 480, 2], [K.busker, 500, 0.8]];
-const WAVES = [[K.pigeon, 26], [K.tourist, 20], [K.flyer, 22], [K.pigeon, 40], [K.tourist, 30], [K.cat, 24], [K.luggage, 16], [K.flyer, 34], [K.balloon, 18], [K.scooter, 12], [K.tourist, 44], [K.cat, 40], [K.luggage, 26], [K.flyer, 46]];
+const SPAWNS = {
+  taksim: [[K.pigeon, 0, 10], [K.tourist, 30, 7], [K.thief, 50, 1.4], [K.flyer, 75, 5], [K.cat, 90, 0.7], [K.luggage, 300, 2.2], [K.scooter, 320, 1.8], [K.balloon, 480, 2], [K.busker, 500, 0.8]],
+  esenyurt: [[K.pigeon, 0, 7], [K.knife, 0, 5], [K.cat, 80, 0.6], [K.agent, 60, 2.2], [K.courier, 110, 1.3], [K.dolmus, 170, 0.35], [K.passenger, 240, 3], [K.gunner, 270, 2]],
+};
+const CAP = { [K.busker]: 3, [K.dolmus]: 3, [K.gunner]: 11, [K.courier]: 6 }; // aynı anda en çok
+const WAVES = {
+  taksim: [[K.pigeon, 26], [K.tourist, 20], [K.flyer, 22], [K.pigeon, 40], [K.tourist, 30], [K.cat, 24], [K.luggage, 16], [K.flyer, 34], [K.balloon, 18], [K.scooter, 12], [K.tourist, 44], [K.cat, 40], [K.luggage, 26], [K.flyer, 46]],
+  esenyurt: [[K.pigeon, 26], [K.knife, 18], [K.agent, 14], [K.pigeon, 44], [K.knife, 30], [K.cat, 30], [K.courier, 6], [K.passenger, 34], [K.gunner, 9], [K.knife, 44], [K.agent, 26], [K.passenger, 46], [K.gunner, 13], [K.knife, 56]],
+};
+
+// Düşman kitabı: görünce açılan sayfalar.
+export const BOOK = {
+  [K.pigeon]: { name: 'Güvercin', text: 'Tek başına zayıftır ama hiç tek gelmez.' },
+  [K.tourist]: { name: 'Turist', text: 'Yavaş yürür, kafile olunca yolu kapatır.' },
+  [K.flyer]: { name: 'Broşürcü', text: 'Hızlı koşar, broşür vermeden bırakmaz.' },
+  [K.thief]: { name: 'Martı', text: 'Yerdeki boncuğu kapıp kaçar. Vurursan geri düşürür.' },
+  [K.cat]: { name: 'Sokak kedisi', text: 'Sürüyle ve çok hızlı gelir. Tek vuruşta küsüp gider.' },
+  [K.luggage]: { name: 'Valizli turist', text: 'Valizi önden gelen vuruşu keser. Arkasına dolan.' },
+  [K.scooter]: { name: 'Scooterlı', text: 'Ünlem çıkınca dümdüz üstüne sürer. Yana kaç, sersemler.' },
+  [K.balloon]: { name: 'Baloncu', text: 'Yenilince balonları patlar, çevresindekileri savurur.' },
+  [K.busker]: { name: 'Sokak müzisyeni', text: 'Şarkısı yakınındaki düşmanları hızlandırır. Önce onu sustur.' },
+  [K.slider]: { name: 'Mini hamburger', text: 'Dev Islak Hamburger yenilince etrafa saçılır.' },
+  [K.burger]: { name: 'Dev Islak Hamburger', text: 'Zıplayıp düştüğü yeri ezer. Bıraktığı sosta kayarsın.' },
+  [K.boss]: { name: 'Dev Martı', text: 'Titreyince üstüne dalar. Çığlık atınca güvercin çağırır.' },
+  [K.selfie]: { name: 'Selfie Kraliçesi', text: 'Flaşı patlarken ona bakan donar. Ünlem çıkınca sırtını dön.' },
+  [K.ice]: { name: 'Dondurmacı Usta', text: 'Uzun kepçesiyle seni yanına çeker. Ünlem çıkınca yana kaç.' },
+  [K.ghost]: { name: 'Hortlak Tramvay', text: 'Üstüne sürer, yolcu indirir. Canı yarıya inince hızlanır.' },
+  [K.knife]: { name: 'Bıçaklı keko', text: 'Dibine gelince birden atılır. Yaklaşmadan indir.', map: 'esenyurt' },
+  [K.gunner]: { name: 'Silahlı keko', text: 'Uzakta durur, ünlem çıkınca tek el sıkar. Yana kaç.', map: 'esenyurt' },
+  [K.agent]: { name: 'Emlakçı', text: '“Son 2 daire” diye peşine takılır. Yapışınca yavaşlarsın.', map: 'esenyurt' },
+  [K.courier]: { name: 'Moto kurye', text: 'Dümdüz geçer, arkasında kaygan sos bırakır.', map: 'esenyurt' },
+  [K.dolmus]: { name: 'Dolmuş', text: 'Korna çalıp üstüne dalar. Durunca iki kat hasar yer ama yolcu indirir.', map: 'esenyurt' },
+  [K.passenger]: { name: 'Yolcu', text: 'Dolmuştan ve metrobüsten iner, eve varmak ister.', map: 'esenyurt' },
+  [K.builder]: { name: 'Müteahhit', text: 'Etrafına bina diker, sonra üstüne koşar. Boş bırakılan yerden çık.', map: 'esenyurt' },
+  [K.metro]: { name: 'Çılgın Metrobüs', text: 'Boydan boya geçer. Durakta kapıları açılınca iki kat hasar yer.', map: 'esenyurt' },
+  [K.tekel]: { name: 'Tekel Basan', text: 'Telefonu kulağına götürünce silahlı kekolar gelir. Konuşurken yüklen.', map: 'esenyurt' },
+};
 
 const lv = (arr, l) => arr[l - 1];
 export const simitRadius = p => (34 + 4 * p.w.simit) * (p.fu & 4 ? 1.3 : 1);
 export const simitAngle = (t, p, i) => t * 3.2 + p.id * 0.8 + (i * Math.PI * 2) / p.sn;
 export const donerAngle = (t, p) => t * 3 + p.id;
 export const DONER_LEN = 78;
+const WALL_R = 24; // Müteahhit'in diktiği binanın içinden geçilmez
 export const speedOf = p => 78 * (1 + 0.1 * (p.p.terlik || 0) + 0.04 * (p.up?.hiz || 0));
 
 function rng(seed) {
@@ -102,7 +155,7 @@ function rng(seed) {
 // v: Sim ya da RemoteView. Donma, kepçeyle çekilme ve sosta kayma da burada işler.
 export function move(p, dx, dy, dt, v) {
   if (v.t < p.frozen) { p.mv = false; return; }
-  let sp = speedOf(p);
+  let sp = speedOf(p) * (v.t < p.slow ? 0.6 : 1);
   if (p.pull && v.t < p.pull.end) {
     dx = p.pull.x - p.x; dy = p.pull.y - p.y; const d = Math.hypot(dx, dy);
     if (d > 20) { p.x += (dx / d) * 250 * dt; p.y += (dy / d) * 250 * dt; }
@@ -114,6 +167,7 @@ export function move(p, dx, dy, dt, v) {
   if (!p.mv) return;
   if (len > 1) { dx /= len; dy /= len; }
   p.x += dx * sp * dt; p.y += dy * sp * dt;
+  for (const w of v.walls) { const wx = p.x - w.x, wy = p.y - w.y, d = Math.hypot(wx, wy) || 1; if (d < WALL_R) { p.x = w.x + (wx / d) * WALL_R; p.y = w.y + (wy / d) * WALL_R; } }
   const l = Math.hypot(dx, dy); p.dx = dx / l; p.dy = dy / l;
   if (Math.abs(dx) > 0.1) p.face = dx < 0 ? -1 : 1;
   const team = v.players.filter(o => o.id !== p.id && !o.gone);
@@ -124,8 +178,9 @@ export function move(p, dx, dy, dt, v) {
 }
 
 export class Sim {
-  constructor(roster, seed = Math.random() * 1e9, diff = 'normal') {
-    this.diff = diff; this.D = DIFFS[diff]; this.gold = 0; this.bossN = 0; this.beaten = []; this.sauces = [];
+  constructor(roster, seed = Math.random() * 1e9, diff = 'normal', map = 'taksim') {
+    this.map = map;
+    this.diff = diff; this.D = DIFFS[diff]; this.gold = 0; this.bossN = 0; this.beaten = []; this.sauces = []; this.walls = [];
     this.rnd = rng(seed | 0);
     this.t = 0; this.phase = 'play'; this.won = false;
     this.level = 1; this.xp = 0; this.kills = 0; this.levelLeft = 0;
@@ -136,14 +191,15 @@ export class Sim {
       id: i, name: r.name, ch: r.ch, x: (i - (roster.length - 1) / 2) * 30, y: 30, dx: 1, dy: 0, face: 1, mv: false,
       up: r.up || {}, lives: r.up?.hayat || 0, beat: 0,
       hp: CHARS[r.ch].hp + 10 * (r.up?.can || 0), max: CHARS[r.ch].hp + 10 * (r.up?.can || 0), down: false, rev: 0, gone: false,
-      w: { [CHARS[r.ch].w]: 1 }, p: {}, cd: {}, fu: 0, sn: 0, stolen: 0, safe: 0, frozen: 0, pull: null, at: -9, offer: null, picked: false,
+      w: { [CHARS[r.ch].w]: 1 }, p: {}, cd: {}, fu: 0, sn: 0, stolen: 0, safe: 0, frozen: 0, slow: 0, pull: null, at: -9, offer: null, picked: false,
     }));
     this.solo = roster.length === 1;
   }
 
-  get need() { const l = this.level - 1; return Math.round((5 + l * 6 + Math.max(0, l - 15) * 14) * (1 + 0.5 * (this.players.length - 1))); }
+  // XP barı ve düşman sayısı kişi sayısıyla aynı oranda büyür, yoksa takım tek kişiden yavaş seviye atlar.
+  get need() { const l = this.level - 1; return Math.round((5 + l * 6 + Math.max(0, l - 15) * 14) * this.live.length); }
   // Çizilen ve ağdan giden her şey
-  get lists() { return [this.sauces, this.gems, this.teas, this.mines, this.loot, this.foes, this.shots, this.gulls]; }
+  get lists() { return [this.sauces, this.walls, this.gems, this.teas, this.mines, this.loot, this.foes, this.shots, this.gulls]; }
   get live() { return this.players.filter(p => !p.gone); }
   get up() { return this.players.filter(p => !p.gone && !p.down); }
   id() { return (this.nextId = (this.nextId % 65535) + 1); }
@@ -161,7 +217,7 @@ export class Sim {
     this.stepFoes(dt);
     this.updateFusions();
     for (const p of this.up) this.fire(p, dt);
-    this.sauces = this.sauces.filter(c => this.t < c.end);
+    this.sauces = this.sauces.filter(c => this.t < c.end); this.walls = this.walls.filter(c => this.t < c.end);
     this.stepMines();
     this.stepGulls(dt);
     this.stepShots(dt);
@@ -175,23 +231,23 @@ export class Sim {
   spawnFoes(dt) {
     const up = this.up;
     if (!up.length) return;
-    const crowd = 1 + 0.6 * (this.live.length - 1), m = this.t / 60;
+    const crowd = this.live.length, m = this.t / 60;
     this.spawn -= dt * (1.3 + Math.min(m, 10) * 1.15) * crowd * this.D.spawn * (this.boss ? 0.5 : 1);
     while (this.spawn <= 0) {
       this.spawn += 1;
-      const pool = SPAWNS.filter(s => this.t >= s[1] && (s[0] !== K.busker || this.foes.filter(e => e.k === K.busker).length < 3));
+      const pool = SPAWNS[this.map].filter(s => this.t >= s[1] && this.room(s[0]));
       let r = this.rnd() * pool.reduce((a, s) => a + s[2], 0);
       const k = pool.find(s => (r -= s[2]) < 0)?.[0] ?? K.pigeon;
       if (k === K.cat) { const a = this.rnd() * 6.28; for (let i = 0; i < 5; i++) this.addFoe(k, a + i * 0.06); } else this.addFoe(k);
     }
     // Dakika başlarında toplu dalga.
     if (this.t > this.wave * 60) {
-      const [kind, base] = WAVES[(this.wave - 1) % WAVES.length], n = Math.round(base * crowd);
+      const [kind, base] = WAVES[this.map][(this.wave - 1) % WAVES[this.map].length], n = Math.round(base * crowd);
       for (let i = 0; i < n; i++) this.addFoe(kind, (i / n) * Math.PI * 2);
       this.fx.push(['wave', kind]);
       this.wave++;
     }
-    const b = BOSSES[this.bossN];
+    const b = BOSSES[this.map][this.bossN];
     if (b && this.t >= b.at) {
       this.bossN++;
       const e = this.boss = this.addFoe(b.k);
@@ -201,8 +257,9 @@ export class Sim {
     }
   }
 
+  room(k) { return !CAP[k] || this.foes.filter(e => e.k === k).length < CAP[k]; }
   addFoe(k, ang = this.rnd() * Math.PI * 2) {
-    if (!isBoss(k) && this.foes.length >= MAX_ENEMIES) return;
+    if (!isBoss(k) && this.foes.length >= MAX_ENEMIES + 30 * (this.live.length - 1)) return;
     const p = this.up[(this.rnd() * this.up.length) | 0], d = 320 + this.rnd() * 30, f = FOES[k];
     const hp = k === K.cat ? 1 : f.hp * (1 + this.t / 125 + (this.t / 520) ** 2) * this.D.hp;
     const e = { id: this.id(), k, x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d, hp, max: hp, r: f.r, kx: 0, ky: 0, hurt: -9, stun: 0, face: 1, fl: 0, cd: {}, mode: 'chase', mt: 1.5 + this.rnd() * 2, bag: 0, fast: 0, ax: -Math.cos(ang), ay: -Math.sin(ang) };
@@ -249,7 +306,7 @@ export class Sim {
       }
       const nx = (tgt.x - e.x) / (td || 1), ny = (tgt.y - e.y) / (td || 1);
       if (isBoss(e.k)) this.stepBoss(e, tgt, nx, ny, td, dt);
-      else if (this.t > e.stun) {
+      else if (this.t > e.stun || e.k === K.dolmus) {
         const w = e.k === K.pigeon ? Math.sin(this.t * 4 + e.id) * 0.5 : 0; // güvercin yalpalar
         const v = f.sp * (1 + Math.min(0.3, this.t / 2400)) * (this.t < e.fast ? 1.45 : 1) * dt;
         if (e.k < K.thief) { e.x += (nx - ny * w) * v; e.y += (ny + nx * w) * v; } else this.stepOdd(e, tgt, nx, ny, td, v, dt);
@@ -263,7 +320,7 @@ export class Sim {
         if (push > 0) { e.x -= (dx / d) * push; e.y -= (dy / d) * push; o.x += (dx / d) * push; o.y += (dy / d) * push; }
       });
       if (td < e.r + 6 && e.mode !== 'jump') this.hurt(tgt, f.dmg * (e.mode === 'dive' ? 1.4 : 1), e);
-      e.fl = (e.face < 0 ? 1 : 0) | (this.t - e.hurt < 0.1 ? 2 : 0) | (e.mode === 'aim' ? 4 : 0) | (e.mode === 'dive' ? 8 : 0) | (e.mode === 'jump' ? 16 : 0) | (e.mode === 'dizzy' || (e.k === K.thief && e.bag) ? 32 : 0);
+      e.fl = (e.face < 0 ? 1 : 0) | (this.t - e.hurt < 0.1 ? 2 : 0) | (e.mode === 'aim' ? 4 : 0) | (e.mode === 'dive' ? 8 : 0) | (e.mode === 'jump' ? 16 : 0) | (e.mode === 'dizzy' || (e.k === K.thief && e.bag) ? 32 : 0) | (e.call ? 64 : 0);
     }
   }
 
@@ -293,11 +350,33 @@ export class Sim {
     } else if (e.k === K.busker) {
       const k = td > 180 ? 1 : td < 130 ? -0.8 : 0; go(nx, ny, k);
       if (e.mt <= 0) { e.mt = 0.5; this.near(e.x, e.y, 110, o => { if (o.k !== K.busker && !isBoss(o.k)) o.fast = this.t + 0.7; }); }
+    } else if (e.k === K.knife) { // dibe gelince atılır
+      if (e.mode === 'dive') { go(e.ax, e.ay, 3); if (e.mt <= 0) { e.mode = 'chase'; e.mt = 2; } }
+      else { go(nx, ny); if (e.mt <= 0 && td < 62) { e.mode = 'dive'; e.mt = 0.32; e.ax = nx; e.ay = ny; } }
+    } else if (e.k === K.gunner) {
+      if (e.mode === 'aim') { if (e.mt <= 0) { this.shoot(K.bullet, e.x + nx * 12, e.y - 4, Math.atan2(ny, nx), 135, 2, 7, null); this.fx.push(['shot']); e.mode = 'chase'; e.mt = 2.8 + this.rnd(); } }
+      else { go(nx, ny, td > 165 ? 1 : td < 110 ? -0.8 : 0); if (e.mt <= 0 && td < 200) { e.mode = 'aim'; e.mt = 0.7; } }
+    } else if (e.k === K.agent) {
+      go(nx, ny); if (td < 26) tgt.slow = this.t + 0.4;
+      if (e.mt <= 0 && td < 150) { e.mt = 5; this.fx.push(['say', e.x | 0, e.y | 0, 'SON 2 DAIRE']); }
+    } else if (e.k === K.courier) {
+      if (e.mode === 'chase') { if (td > 170) go(nx, ny); if (e.mt <= 0 && td < 260) { e.mode = 'aim'; e.mt = 0.6; } }
+      else if (e.mode === 'aim') { if (e.mt <= 0) { e.mode = 'dive'; e.mt = 1.9; e.ax = nx; e.ay = ny; e.n = 0; } }
+      else { go(e.ax, e.ay, 4); if (e.n < 3 && e.mt < 1.5 - e.n * 0.4) { e.n++; this.sauces.push({ id: this.id(), k: K.sauce, x: e.x, y: e.y, end: this.t + 4, fl: 0 }); } if (e.mt <= 0) { e.mode = 'chase'; e.mt = 1.6; } }
+    } else if (e.k === K.dolmus) {
+      if (e.mode === 'chase') { go(nx, ny); if (e.mt <= 0 && td < 260) { e.mode = 'aim'; e.mt = 0.9; e.ax = nx; e.ay = ny; this.fx.push(['horn']); } }
+      else if (e.mode === 'aim') { if (e.mt <= 0) { e.mode = 'dive'; e.mt = 1.3; e.face = e.ax < 0 ? -1 : 1; } }
+      else if (e.mode === 'dive') { go(e.ax, e.ay, 7); if (e.mt <= 0) { e.mode = 'dizzy'; e.mt = 1.8; this.drop(e, K.passenger, 4); } }
+      else if (e.mt <= 0) { e.mode = 'chase'; e.mt = 2.5; }
     } else { const w = e.k === K.cat ? Math.sin(this.t * 6 + e.id) * 0.8 : 0; go(nx - ny * w, ny + nx * w); }
   }
 
+  // Araçtan inen yolcular kapının önünde belirir.
+  drop(e, k, n) { for (let i = 0; i < n; i++) { const f = this.addFoe(k); if (f) { f.x = e.x + (i - (n - 1) / 2) * 18; f.y = e.y + 24; } } }
+
   stepBoss(e, tgt, nx, ny, td, dt) {
     e.mt -= dt;
+    if (e.k === K.metro) return this.stepMetro(e, tgt, dt);
     const end = e.mt <= 0, go = v => { e.x += nx * v * dt; e.y += ny * v * dt; }, to = (mode, mt) => { e.mode = mode; e.mt = mt; };
     const rush = (v, mt) => { to('dive', mt); e.vx = nx * v; e.vy = ny * v; e.face = nx < 0 ? -1 : 1; };
     if (e.mode === 'chase') {
@@ -308,6 +387,7 @@ export class Sim {
         for (let i = 0; i < 6; i++) this.addFoe(K.pigeon);
         this.ring(e, 12); this.fx.push(['screech', e.x, e.y]); e.mt = 2.2;
       } else to('aim', e.k === K.selfie ? 0.95 : 0.7);
+      if (e.k === K.tekel && e.n % 3 === 1) { e.call = 1; e.mt = 1.5; this.fx.push(['phone', e.x | 0, e.y | 0]); }
       e.ax = nx; e.ay = ny;
     } else if (e.mode === 'aim') {
       if (!end) return;
@@ -325,6 +405,18 @@ export class Sim {
         // Yerdeki boncukları da kapar, yenilince geri verir.
         let left = 14; this.gems = this.gems.filter(g => { if (left && Math.hypot(g.x - e.x, g.y - e.y) < 170) { left--; e.bag += g.v; return false; } return true; });
         to('chase', 2.3);
+      } else if (e.k === K.builder && e.n % 2) { // etrafına bina diker, bir yanı açık kalır
+        const a0 = this.rnd() * 6.28, n = 11, R = 80;
+        for (let i = 0; i < n - 3; i++) { const a = a0 + (i / n) * Math.PI * 2; this.walls.push({ id: this.id(), k: K.wall, x: tgt.x + Math.cos(a) * R, y: tgt.y + Math.sin(a) * R, end: this.t + 5, fl: 0 }); }
+        this.fx.push(['build', tgt.x | 0, tgt.y | 0]); to('chase', 1.2);
+      } else if (e.k === K.builder) rush(310, 0.8);
+      else if (e.k === K.tekel && e.call) {
+        const rage = e.hp < e.max / 2; e.call = 0;
+        for (let i = 0, n = rage ? 9 : 6; i < n; i++) if (this.foes.filter(f => f.k === K.gunner).length < 20) this.addFoe(K.gunner, (i / n) * Math.PI * 2);
+        for (let i = 0; i < 5; i++) this.addFoe(K.knife);
+        to('chase', 2.4);
+      } else if (e.k === K.tekel) {
+        if (e.n % 3 === 2) rush(330, 0.8); else { this.ring(e, 14, K.bullet); this.fx.push(['shot']); to('chase', 1.8); }
       } else { // hortlak tramvay
         for (let i = 0; i < 4; i++) { const f = this.addFoe(i % 2 ? K.tourist : K.flyer); if (f) { f.x = e.x + (i - 1.5) * 24; f.y = e.y + 26; } }
         if (e.hp < e.max / 2) this.ring(e, 14);
@@ -341,7 +433,20 @@ export class Sim {
       to('chase', e.k === K.ghost ? 1.3 : 2);
     }
   }
-  ring(e, n) { for (let i = 0; i < n; i++) this.shoot(K.guano, e.x, e.y, (i / n) * Math.PI * 2 + e.n, 88, 3.5, 11, null); }
+  // Metrobüs yandan hizalanır, boydan boya geçer, durakta kapı açar.
+  stepMetro(e, tgt, dt) {
+    const end = e.mt <= 0, to = (mode, mt) => { e.mode = mode; e.mt = mt; };
+    if (e.mode === 'chase') {
+      const side = e.side ||= 1, dx = tgt.x - side * 240 - e.x, dy = tgt.y - e.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d / dt, FOES[e.k].sp + (d > 400 ? 200 : 0));
+      e.x += (dx / d) * v * dt; e.y += (dy / d) * v * dt;
+      if (end && d < 60) { to('aim', 0.8); this.fx.push(['horn']); }
+    } else if (e.mode === 'aim') { if (end) to('dive', 1.35); }
+    else if (e.mode === 'dive') {
+      e.face = e.side; e.x += e.side * (e.hp < e.max / 2 ? 430 : 360) * dt;
+      if (end) { to('dizzy', 1.6); this.drop(e, K.passenger, 6); this.drop(e, K.knife, 3); }
+    } else if (end) { e.side = e.x > tgt.x ? -1 : 1; to('chase', 1); }
+  }
+  ring(e, n, k = K.guano) { for (let i = 0; i < n; i++) this.shoot(k, e.x, e.y, (i / n) * Math.PI * 2 + e.n, 88, 3.5, 11, null); }
 
   hit(e, dmg, ang, knock, src, owner) {
     if (e.hp <= 0) return;
@@ -349,6 +454,7 @@ export class Sim {
     // Valiz önden gelen darbeyi keser; sersemlemiş scooterlı iki kat yer.
     const block = e.k === K.luggage && src !== 'tram' && Math.cos(ang) * e.ax + Math.sin(ang) * e.ay < -0.35;
     if (block) { dmg *= 0.2; knock *= 0.3; this.fx.push(['block', e.x | 0, e.y | 0]); }
+    if (e.k === K.dolmus) knock *= 0.1;
     if (e.mode === 'dizzy') dmg *= 2;
     const big = !block && this.rnd() < 0.1;
     if (big) dmg *= 2;
@@ -361,14 +467,14 @@ export class Sim {
     this.fx.push(['kill', e.x | 0, e.y | 0, e.k, +ang.toFixed(2), e.face]);
     if (isBoss(e.k)) {
       this.beaten.push(e.k); this.gold += 15;
-      if (e.k === K.ghost) { this.gold += 60; this.phase = 'over'; this.won = true; return; }
+      if (e.k === BOSSES[this.map].at(-1).k) { this.gold += 60; this.phase = 'over'; this.won = true; return; }
       if (this.boss === e) this.boss = this.foes.find(o => o !== e && o.hp > 0 && isBoss(o.k)) || null;
       this.loot.push({ id: this.id(), k: K.chest, x: e.x, y: e.y, fl: 0 });
       if (e.k === K.burger) for (let i = 0; i < 7; i++) { const f = this.addFoe(K.slider); if (f) { const a = i * 0.9; f.x = e.x + Math.cos(a) * 24; f.y = e.y + Math.sin(a) * 24; f.kx = Math.cos(a) * 320; f.ky = Math.sin(a) * 320; } }
       if (e.bag) this.dropGem(e.x + 14, e.y, e.bag);
       return;
     }
-    if (this.rnd() < 0.05 / (1 + 0.6 * (this.live.length - 1)) && this.loot.length < 60) this.loot.push({ id: this.id(), k: K.coin, x: e.x + 8, y: e.y, fl: 0 });
+    if (this.rnd() < 0.05 / this.live.length && this.loot.length < 60) this.loot.push({ id: this.id(), k: K.coin, x: e.x + 8, y: e.y, fl: 0 });
     this.dropGem(e.x, e.y, FOES[e.k].xp + e.bag);
     if (e.k === K.balloon) { // balonlar etrafındakileri savurur
       this.fx.push(['pop', e.x | 0, e.y | 0]);
@@ -564,7 +670,7 @@ export class Sim {
     this.shots = this.shots.filter(s => {
       s.x += s.vx * dt; s.y += s.vy * dt;
       s.fl = s.k === K.die ? s.v : Math.round((((s.a / (Math.PI * 2)) % 1) + 1) * 32) % 32;
-      if (s.k === K.guano) {
+      if (s.k === K.guano || s.k === K.bullet) {
         for (const p of this.up) if (Math.hypot(p.x - s.x, p.y - 6 - s.y) < 10) { this.hurt(p, s.dmg); return false; }
       } else this.near(s.x, s.y, 5, e => {
         if (s.pierce <= 0 || s.seen.has(e)) return;

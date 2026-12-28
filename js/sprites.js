@@ -122,6 +122,21 @@ export const PEOPLE = {
   busker: { color: '#fb9', shirt: '#7a5a4a', shirtD: '#573d33', pants: '#4a5a7a', shoe: '#2f2a3c', skin: '#e8b08c', skinD: '#bd7f62',
     head(p, b) { p.e(16, 14 - b, 9, 5, '#a8643a').r(7, 14 - b, 5, 12, '#a8643a').r(18, 23 - b, 6, 3, '#a8643a').r(20, 24 - b, 3, 1, '#7a2f2f').r(8, 13 - b, 18, 2, '#d8505a'); },
     held(p) { p.l(20, 31, 33, 22, '#6b4436', 2).r(31, 20, 4, 4, '#3a2620').e(17, 33, 6, 4.6, '#d98f3f').e(15, 34, 2, 2, '#4a2a1a').l(14, 33, 30, 23, '#fff3c2').r(18, 30, 3, 3, '#e8b08c'); } },
+  knife: { color: '#fb9', shirt: '#2b66b8', shirtD: '#1d4684', pants: '#24344f', shoe: '#fff', skin: '#e2ac8a', skinD: '#b97f62',
+    body(p, b) { p.r(17, 27 - b, 1, 9, '#fff').r(10, 28 - b, 1, 8, '#fff').r(24, 28 - b, 1, 8, '#fff').l(12, 27 - b, 22, 34 - b, '#24152b').rr(18, 32 - b, 7, 4, '#3a3446').r(12, 37, 1, 3, '#fff').r(22, 37, 1, 3, '#fff'); },
+    head(p, b) { p.r(17, 16 - b, 4, 1, INK).r(22, 15 - b, 4, 1, INK).r(19, 22 - b, 6, 1, '#5b3526').r(21, 24 - b, 4, 1, '#9b4b44'); p.r(9, 14 - b, 3, 5, '#3b2a24').rr(10, 7 - b, 15, 6, '#c92f35').r(10, 11 - b, 15, 2, '#8f1f33').r(23, 11 - b, 7, 2, '#c92f35').r(15, 8 - b, 4, 2, '#fff'); },
+    held(p, x, y, atk) { if (atk) p.r(x, y, 3, 3, '#5b3526').r(x + 3, y, 2, 2, '#dfe8ef').l(x + 1, y - 1, x + 1, y - 7, '#dfe8ef', 2); else p.r(x, y - 1, 2, 3, '#5b3526').l(x, y - 9, x, y - 2, '#dfe8ef', 3).l(x + 2, y - 8, x + 2, y - 2, '#8fa3b5'); } },
+  gunner: { color: '#fb9', shirt: '#2f2f3d', shirtD: '#1d1d29', pants: '#6b7080', shoe: '#e8a51c', skin: '#dfa483', skinD: '#b0735e',
+    body(p, b) { for (const y of [29, 32]) p.r(10, y - b, 15, 1, '#4a4a5e'); p.r(15, 27 - b, 5, 9, '#fbf6ee').p('#ffd23e', 15, 27 - b, 16, 28 - b, 17, 29 - b, 18, 28 - b, 19, 27 - b); },
+    head(p, b) { p.r(10, 13 - b, 15, 4, '#8a6a58').r(11, 9 - b, 15, 5, '#24152b').r(15, 7 - b, 11, 3, '#24152b').r(17, 17 - b, 10, 3, INK).r(18, 17 - b, 2, 1, '#8fb3cf').r(23, 17 - b, 2, 1, '#8fb3cf').r(20, 23 - b, 5, 1, '#9b4b44'); },
+    held(p, x, y, atk) { const d = atk ? 0 : -2; p.r(x - 2, y - 2 + d, 7, 3, '#6d7488').r(x - 2, y - 2 + d, 7, 1, '#aeb8c6').r(x - 2, y + 1 + d, 2, 3, '#3a3446'); } },
+  agent: { color: '#fb9', shirt: '#dff0f8', shirtD: '#a3c6d8', pants: '#3a3f5c', shoe: '#5b3526', skin: '#f0b48a', skinD: '#cf8762',
+    body(p, b) { p.r(18, 27 - b, 3, 8, '#d8393f').r(18, 27 - b, 3, 2, '#a32536').r(12, 29 - b, 3, 3, '#ffd23e'); },
+    head(p, b) { p.e(17, 13 - b, 9, 4, '#6b4436').r(9, 14 - b, 4, 5, '#6b4436').r(11, 11 - b, 10, 1, '#93583c').r(18, 22 - b, 7, 3, '#fff').r(18, 22 - b, 7, 1, '#9b4b44'); },
+    held(p, x, y) { p.r(x + 1, y - 13, 2, 16, '#8a5a42').rr(x - 5, y - 24, 14, 12, '#ffd23e').r(x - 3, y - 21, 10, 2, '#c92f35').r(x - 3, y - 17, 7, 2, INK); } },
+  passenger: { color: '#fb9', shirt: '#a85a7a', shirtD: '#7c3f5a', pants: '#4a5a7a', shoe: '#3a2f45', skin: '#efb795', skinD: '#c98463',
+    head(p, b) { p.e(16.5, 13 - b, 9.5, 5, '#a9a3ad').r(8, 14 - b, 4, 6, '#a9a3ad').r(16, 17 - b, 5, 1, INK).r(22, 17 - b, 5, 1, INK).r(20, 23 - b, 4, 1, '#9b4b44'); },
+    held(p, x, y) { p.r(x - 1, y, 1, 4, '#8794a8').r(x + 3, y, 1, 4, '#8794a8').rr(x - 3, y + 1, 9, 7, '#eef1f4').r(x - 1, y + 3, 5, 2, '#d8393f'); } },
   flyer: { color: '#fb9', shirt: '#a7708f', shirtD: '#7b4c70', pants: '#4c4763', shoe: '#d8d0d6', skin: '#dfa483', skinD: '#b0735e',
     body(p, b) { p.r(13, 28 - b, 10, 6, '#e8d36a').r(14, 30 - b, 8, 1, '#7b4c70').r(14, 32 - b, 6, 1, '#7b4c70'); },
     head(p, b) { p.r(19, 23 - b, 5, 2, '#7d2f3c').r(19, 23 - b, 5, 1, '#fff'); p.e(17.5, 13 - b, 8.5, 4, '#e8d36a').r(9, 14 - b, 17, 2, '#e8d36a').r(22, 15 - b, 8, 2, '#b89c3a').r(9, 16 - b, 3, 4, '#4a2f3c'); },
@@ -135,11 +150,11 @@ function drawFish(p, x, y, tail) {
 }
 function pigeon(f) {
   const p = new Pix(22, 20), y = f % 2;
-  p.e(9.5, 11 + y, 6, 4.2, '#8b8fa8').r(5, 13 + y, 9, 2, '#a9acc0').r(2, 9 + y, 4, 3, '#5e6079');
-  p.e(15, 7 + y, 3, 3, '#6d7192').r(13, 9 + y, 5, 2, '#5f9c8d').p('#ffb13b', 16, 6 + y).p(INK, 17, 6 + y).r(18, 7 + y, 2, 1, '#e0c9b0');
+  p.e(9.5, 11 + y, 6, 4.2, '#d3d9ec').r(5, 13 + y, 9, 2, '#f4f6fc').r(2, 9 + y, 4, 3, '#4c5274');
+  p.e(15, 7 + y, 3, 3, '#7f8bc4').r(13, 9 + y, 5, 2, '#3fbf9a').p('#ff7a2e', 16, 6 + y).p(INK, 17, 6 + y).r(18, 7 + y, 2, 1, '#e0c9b0');
   const w = [[6, 1, 5, 8], [5, 7, 6, 4], [5, 10, 7, 4], [5, 7, 6, 4]][f];
-  p.r(...w, '#666985').r(w[0], w[1], w[2], 1, '#b7b9cc').r(w[0], w[1] + w[3] - 1, w[2] - 1, 1, '#45465e');
-  p.r(8, 16, 1, 2, '#e07a5a').r(11, 16, 1, 2, '#e07a5a');
+  p.r(...w, '#aab3d2').r(w[0], w[1], w[2], 1, '#fff').r(w[0], w[1] + w[3] - 1, w[2] - 1, 1, '#4c5274');
+  p.r(8, 16, 1, 2, '#ff6b4a').r(11, 16, 1, 2, '#ff6b4a');
   return p.ol();
 }
 function boss(f, mode) {
@@ -189,11 +204,20 @@ function bigPerson(o, f, atk) {
   p.e(42, 36 - b, 17, 15, K).r(25, 33 - b, 4, 11, KD).r(29, 47 - b, 22, 3, KD).e(26, 38 - b, 3, 4, K);
   p.r(43, 33 - b, 4, 6, INK).r(53, 33 - b, 4, 6, INK).r(43, 33 - b, 2, 2, '#fff').r(53, 33 - b, 2, 2, '#fff').r(38, 41 - b, 4, 2, '#e98a78').r(57, 41 - b, 2, 2, '#e98a78');
   o.head(p, b, atk);
-  if (atk) p.r(54, 48 - b, 14, 6, o.shirt).r(66, 47 - b, 5, 6, K); else p.r(54, 53 - b, 6, 11, o.shirt).r(54, 62 - b, 6, 5, K);
+  if (atk === 'phone') p.l(56, 56 - b, 62, 42 - b, o.shirt, 6).r(59, 34 - b, 6, 7, K);
+  else if (atk) p.r(54, 48 - b, 14, 6, o.shirt).r(66, 47 - b, 5, 6, K); else p.r(54, 53 - b, 6, 11, o.shirt).r(54, 62 - b, 6, 5, K);
   o.held(p, atk ? 69 : 58, (atk ? 50 : 63) - b, atk);
   return p.ol();
 }
 const BIG = {
+  builder: { shirt: '#f0ebe0', shirtD: '#c9bfae', pants: '#8a7352', shoe: '#5b3526', skin: '#e2a27c', skinD: '#b87755',
+    body(p, b) { p.e(44, 66 - b, 15, 11, '#f0ebe0').r(29, 50 - b, 8, 25, '#e8763a').r(49, 50 - b, 8, 25, '#e8763a').r(29, 58 - b, 8, 3, '#fff3b0').r(49, 58 - b, 8, 3, '#fff3b0').r(30, 75 - b, 26, 3, '#5b3526').r(42, 75 - b, 5, 3, '#ffd23e'); },
+    head(p, b) { p.e(42, 24 - b, 18, 11, '#ffd23e').r(23, 26 - b, 40, 4, '#ffd23e').r(23, 29 - b, 40, 2, '#c98a1c').r(38, 12 - b, 7, 13, '#ffe88a').r(43, 31 - b, 6, 2, INK).r(53, 31 - b, 6, 2, INK).r(43, 41 - b, 16, 4, '#6b4436').r(46, 45 - b, 10, 1, '#fff'); },
+    held(p, x, y, atk) { if (atk) return p.l(x, y + 4, x + 8, y - 8, '#a8672f', 3).r(x + 5, y - 13, 9, 7, '#8794a8'); p.l(x - 6, y - 8, x + 10, y + 4, '#5fa8d8', 6).l(x - 5, y - 8, x + 11, y + 3, '#d6edf4', 1); } },
+  tekel: { shirt: '#27324f', shirtD: '#1a2238', pants: '#222b45', shoe: '#1c1420', skin: '#dda07a', skinD: '#b0735a', // uydurma patron: lacivert takım, açık yaka, koca gözlük
+    body(p, b) { p.r(37, 50 - b, 11, 25, '#eef2fb').r(35, 50 - b, 3, 16, '#3b4a72').r(47, 50 - b, 3, 16, '#3b4a72').r(40, 50 - b, 5, 6, '#dda07a').l(38, 51 - b, 42, 57 - b, '#ffd23e', 2).l(46, 51 - b, 42, 57 - b, '#ffd23e', 2).r(41, 57 - b, 4, 4, '#ffd23e').r(31, 56 - b, 4, 2, '#c92f35').r(22, 65 - b, 7, 2, '#eef2fb'); },
+    head(p, b, atk) { p.e(40, 23 - b, 17, 8, '#1f1822').r(23, 22 - b, 6, 13, '#1f1822').r(34, 15 - b, 20, 4, '#3d3242').r(27, 40 - b, 5, 7, '#1f1822').e(46, 46 - b, 14, 5.5, '#1f1822').r(43, 40 - b, 15, 3, '#1f1822').r(46, 44 - b, 10, 3, '#fff').r(52, 44 - b, 2, 3, '#ffd23e'); p.r(40, 30 - b, 10, 8, INK).r(52, 30 - b, 9, 8, INK).r(30, 31 - b, 31, 2, INK).r(42, 31 - b, 3, 3, '#c98a4a').r(54, 31 - b, 3, 3, '#c98a4a'); if (atk === 'phone') p.rr(60, 26 - b, 7, 17, '#2f2a3c').r(65, 28 - b, 1, 12, '#8ff0a0').r(61, 23 - b, 2, 4, '#2f2a3c'); },
+    held(p, x, y, atk) { if (atk && atk !== 'phone') p.r(x - 3, y - 2, 3, 6, '#ffd23e').r(x, y, 7, 3, '#dda07a'); else if (!atk) p.r(x - 4, y - 3, 6, 2, '#ffd23e'); } },
   selfie: { shirt: '#ff5f9e', shirtD: '#c23a78', pants: '#f0b48a', shoe: '#ffd23e', skin: '#f3b28e', skinD: '#cf8762', skirt: true,
     body(p, b) { for (const [x, y] of [[36, 56], [46, 60], [38, 67], [50, 70], [30, 71]]) p.e(x, y - b, 2, 2, '#fff'); p.r(36, 50 - b, 14, 3, '#ffd23e'); },
     head(p, b) { p.e(35, 24 - b, 15, 10, '#ffd97a').r(20, 24 - b, 10, 32, '#ffd97a').r(20, 46 - b, 10, 10, '#d9a23a').r(26, 18 - b, 14, 2, '#fff0b8'); p.r(41, 31 - b, 8, 8, '#7a2fa0').r(52, 31 - b, 7, 8, '#7a2fa0').r(48, 33 - b, 5, 2, '#7a2fa0').r(42, 32 - b, 2, 3, '#e6c2ff').r(53, 32 - b, 2, 3, '#e6c2ff'); p.r(46, 43 - b, 8, 3, '#d8283a').r(48, 43 - b, 5, 1, '#fff'); for (const x of [28, 36, 44]) p.r(x, 8 - b, 4, 7, '#ffd23e').p('#ff5f9e', x + 1, 10 - b); p.r(27, 14 - b, 22, 4, '#ffd23e'); },
@@ -245,7 +269,72 @@ function tram(ghost) {
   return p.ol();
 }
 
+function metrobus(left, mad) {
+  const p = new Pix(150, 54), W = '#eef1f4', D = '#c2c8d2', T = '#1fa3a8';
+  for (const [x, w] of [[3, 66], [79, 67]]) p.rr(x, 6, w, 38, W).r(x, 34, w, 9, T).r(x, 32, w, 2, D).r(x + 6, 3, w - 14, 4, D);
+  p.r(69, 9, 10, 33, '#4a4f60'); for (let x = 70; x < 79; x += 3) p.r(x, 9, 1, 33, '#2f3444');
+  for (const x of [8, 40, 84, 116]) p.r(x, 11, 14, 14, '#39506b').r(x + 1, 12, 4, 6, '#a9c9e0');
+  for (const x of [25, 57, 101]) p.r(x, 11, 11, 31, '#2f3f56').r(x + 5, 11, 1, 31, W);
+  for (const [x, c] of [[12, '#7a4a9c'], [44, '#c92f35'], [88, '#3f7f52'], [121, '#d99a1c']]) p.e(x + 4, 17, 2.6, 3, '#d99a78').r(x + 1, 20, 7, 5, c);
+  if (mad) { p.r(108, 11, 38, 21, D).e(120, 20, 6, 7, '#fff').e(137, 20, 6, 7, '#fff').r(122, 19, 4, 6, '#d8283a').r(139, 19, 4, 6, '#d8283a').l(111, 9, 126, 15, INK, 3).l(146, 9, 132, 15, INK, 3).r(106, 33, 40, 9, INK); for (let x = 107; x < 145; x += 5) p.r(x, 33, 3, 4, '#fff').r(x + 2, 38, 3, 4, '#fff'); }
+  else p.r(134, 10, 11, 17, '#39506b').r(136, 12, 3, 8, '#a9c9e0');
+  sign(p, 111, 5, 'ESENYURT', left);
+  p.r(0, 43, 150, 3, '#3a3f50'); for (const x of [18, 58, 96, 130]) p.e(x, 46, 6, 6, '#2b2f3d').e(x, 46, 2, 2, '#a5abba');
+  p.r(144, 37, 3, 4, '#fff3b0').r(3, 37, 2, 4, '#d8283a'); return p.ol();
+}
+// 3x5 tabela harfleri
+const ABC = { A: '25755', D: '65556', E: '74747', I: '22222', K: '55655', L: '44447', O: '75557', 2: '71747', M: '57755', N: '57775', R: '65655', S: '74717', T: '72222', U: '55557', Y: '55222' };
+function word(p, x, y, s, c) { for (const ch of s) { if (ABC[ch]) [...ABC[ch]].forEach((v, j) => { for (let i = 0; i < 3; i++) if ((+v >> (2 - i)) & 1) p.s(x + i, y + j, c); }); x += 4; } return p; }
+// Araç tabelası; araç sola dönünce resim aynalandığı için yazı baştan ters çizilir.
+function sign(p, x, y, s, left) { const w = s.length * 4 - 1, t = word(new Pix(w, 5), 0, 0, s, '#ffb03b'); p.r(x - 1, y - 1, w + 2, 7, INK); for (let j = 0; j < 5; j++) for (let i = 0; i < w; i++) if (t.g(left ? w - 1 - i : i, j)) p.s(x + i, y + j, '#ffb03b'); return p; }
+function minibus(left) { const p = new Pix(76, 48), Y = '#5fb0dc', D = '#3a7fa8'; p.rr(3, 4, 70, 35, Y).r(4, 30, 68, 7, D).r(4, 26, 68, 2, '#fff'); for (const x of [8, 22, 48]) p.r(x, 10, 11, 12, '#39506b').r(x + 1, 11, 3, 5, '#a9c9e0'); p.r(35, 9, 11, 28, '#39506b').r(40, 9, 1, 28, Y).r(62, 10, 10, 13, '#39506b'); sign(p, 25, 2, 'MEYDAN', left); p.r(70, 31, 3, 4, '#fff3b0').r(3, 31, 2, 4, '#d8283a'); for (const x of [17, 58]) p.e(x, 39, 6, 6, '#2b2f3d').e(x, 39, 2, 2, '#c2c8d2'); return p.ol(); }
+function courier() { // motor üstünde kurye, arkasında sıcak çanta
+  const p = new Pix(60, 52);
+  p.r(12, 36, 34, 5, '#c92f35').r(18, 32, 18, 4, '#3a3446').l(44, 24, 49, 42, '#8794a8', 2).r(41, 22, 7, 2, '#3a3446').r(46, 28, 4, 4, '#fff3b0').r(30, 40, 9, 5, '#6d7488');
+  for (const x of [12, 48]) p.e(x, 44, 6, 6, '#2b2f3d').e(x, 44, 2.4, 2.4, '#c2c8d2');
+  p.rr(2, 14, 17, 18, '#e8763a').r(2, 14, 17, 3, '#ffb07a').r(6, 21, 9, 5, '#fff').r(8, 23, 5, 1, '#c92f35');
+  p.r(26, 30, 10, 5, '#24344f').r(33, 33, 4, 8, '#24344f').r(33, 40, 7, 3, '#fff').rr(20, 18, 14, 14, '#e8763a').r(20, 24, 14, 2, '#fff3b0').l(31, 21, 41, 23, '#b5552a', 3);
+  p.e(28, 10, 9, 8.5, '#eef1f4').r(19, 13, 10, 4, '#c2c8d2').r(27, 7, 10, 7, INK).r(29, 8, 4, 2, '#8fb3cf').r(20, 3, 12, 2, '#fff'); return p.ol();
+}
+
+function car(body, dark) {
+  const p = new Pix(64, 34);
+  p.rr(14, 3, 34, 14, dark).r(17, 6, 13, 9, '#39506b').r(33, 6, 12, 9, '#39506b').r(18, 7, 4, 4, '#a9c9e0').r(34, 7, 4, 4, '#a9c9e0');
+  p.rr(2, 14, 60, 12, body).r(3, 22, 58, 3, dark).r(31, 15, 1, 9, dark).r(35, 17, 4, 1, dark).r(59, 16, 3, 4, '#fff3b0').r(2, 16, 3, 4, '#d8283a').r(1, 24, 62, 2, '#3a3f50');
+  for (const x of [14, 49]) p.e(x, 26, 5, 5, '#2b2f3d').e(x, 26, 2, 2, '#c2c8d2');
+  return p.ol();
+}
+
 const PROPS = {
+  tower() { // balkonlu, çanak antenli apartman
+    const p = new Pix(90, 164), B = '#d9b48a', S = '#b98f69';
+    p.r(4, 8, 82, 154, B).r(78, 8, 8, 154, S).r(2, 5, 86, 5, '#8d7f86').r(12, 1, 14, 5, '#b9bdc8').r(40, 0, 2, 6, '#5a5f70').r(36, 1, 10, 1, '#5a5f70');
+    for (let f = 0; f < 6; f++) {
+      const y = 15 + f * 22;
+      p.r(4, y + 18, 82, 2, S);
+      for (const x of [9, 60]) p.r(x, y, 14, 13, '#efe6da').r(x + 1, y + 1, 12, 11, (f * 3 + x) % 4 ? '#3c4258' : '#ffd27a').r(x + 7, y + 1, 1, 11, '#efe6da');
+      p.r(29, y - 1, 26, 15, '#3c4258').r(31, y + 1, 9, 12, f % 2 ? '#ffd27a' : '#566080').r(27, y + 9, 30, 9, f % 3 ? '#c9ccd4' : '#c96a4a').r(27, y + 9, 30, 1, '#fff');
+      if (f % 2) for (const [i, c] of ['#d8393f', '#fff', '#3a7fc4', '#ffd23e'].entries()) p.r(29 + i * 7, y + 5, 5, 6, c);
+      else p.e(52, y + 5, 4, 4, '#eef1f4').p('#8d93a3', 52, y + 5, 53, y + 6);
+      if (f % 3 === 1) p.r(76, y + 4, 8, 6, '#eef1f4').r(78, y + 6, 4, 2, '#8d93a3');
+    }
+    p.r(6, 146, 34, 16, '#3a7f52').r(6, 142, 34, 5, '#d8393f').r(9, 150, 28, 9, '#ffe3a6').r(50, 146, 14, 16, '#4a4f60').r(52, 148, 10, 14, '#6d7488');
+    return p.ol(); },
+  skeleton() { // bitmeyen inşaat
+    const p = new Pix(110, 142), C = '#a4a7b0', D = '#7d818d';
+    for (let f = 0; f < 4; f++) { const y = 18 + f * 30; for (const x of [6, 36, 66, 96]) p.r(x, y, 7, 32, C).r(x + 5, y, 2, 32, D); p.r(2, y, 106, 6, C).r(2, y + 5, 106, 2, D); if (f > 1) p.r(43, y + 7, 23, 23, '#b5654a'); if (f > 1) for (let j = 0; j < 23; j += 4) p.r(43, y + 7 + j, 23, 1, '#d9a184').r(47 + (j % 8) * 2, y + 7 + j, 1, 4, '#d9a184'); }
+    for (const x of [7, 11, 37, 41, 67, 71, 97, 101]) p.r(x, 4 + (x % 3) * 2, 1, 14, '#9a5a3a');
+    p.r(74, 58, 21, 19, '#d8703a'); for (let i = 0; i < 21; i += 3) p.r(74 + i, 58, 1, 19, '#b5552a');
+    p.e(52, 134, 13, 6, '#c9b08a').e(52, 132, 8, 4, '#dcc7a2'); return p.ol(); },
+  sale() { const p = new Pix(62, 58); p.r(10, 30, 4, 26, '#5a5f70').r(48, 30, 4, 26, '#5a5f70').rr(2, 3, 58, 30, '#d8393f').r(4, 5, 54, 26, '#ffd23e'); word(p, 17, 9, 'SATILIK', INK); word(p, 21, 18, 'DAIRE', '#c92f35'); return p.r(8, 26, 46, 2, '#c92f35').ol(); },
+  emlak() { const p = new Pix(58, 56); p.r(4, 14, 50, 40, '#e6e0d6').r(48, 14, 6, 40, '#bdb4aa').rr(1, 4, 56, 13, '#2350b8'); word(p, 19, 8, 'EMLAK', '#fff'); p.r(8, 21, 24, 20, '#39506b').r(36, 21, 11, 33, '#4a4f60').r(38, 24, 7, 14, '#a9c9e0'); for (let i = 0; i < 6; i++) p.r(10 + (i % 3) * 7, 23 + ((i / 3) | 0) * 9, 5, 6, ['#fff', '#ffd23e', '#fff', '#ff9a72', '#fff', '#8ff0a0'][i]); return p.r(4, 50, 32, 4, '#a89f96').ol(); },
+  pole() { const p = new Pix(34, 84); p.r(15, 8, 3, 72, '#7b8090').r(12, 78, 9, 4, '#5a5f70').r(16, 6, 13, 2, '#7b8090').rr(23, 6, 9, 4, '#eaf6ff').r(5, 20, 23, 2, '#6b4436').r(6, 17, 2, 3, '#eef1f4').r(25, 17, 2, 3, '#eef1f4').r(11, 40, 11, 8, '#ffd23e').r(13, 42, 7, 1, INK).r(13, 45, 5, 1, INK); return p.ol(); },
+  bin() { const p = new Pix(34, 28); p.rr(2, 6, 30, 16, '#3f8f5a').r(2, 4, 30, 4, '#2f6f45').r(6, 11, 2, 8, '#2f6f45').r(25, 11, 2, 8, '#2f6f45').rr(8, 1, 9, 5, '#2b2f3d').e(21, 3, 4, 2, '#eef1f4').e(7, 23, 2, 2, '#2b2f3d').e(26, 23, 2, 2, '#2b2f3d'); return p.ol(); },
+  stop() { const p = new Pix(78, 50); p.rr(2, 3, 74, 7, '#1fa3a8').r(5, 10, 3, 37, '#5a5f70').r(70, 10, 3, 37, '#5a5f70').r(9, 13, 60, 20, '#8fb3cf').r(11, 15, 20, 7, '#cfe4f2').r(37, 13, 2, 20, '#5a5f70').r(12, 36, 50, 3, '#d99a1c').r(15, 39, 3, 7, '#5a5f70').r(56, 39, 3, 7, '#5a5f70'); word(p, 29, 4, 'DURAK', '#fff'); return p.ol(); },
+  car: () => car('#eef1f4', '#b9bdc8'),
+  car2: () => car('#b03a3a', '#7d2530'),
+  blok() { const p = new Pix(44, 60), C = '#b9bdc8', D = '#8d93a3'; p.r(3, 5, 38, 53, C).r(34, 5, 7, 53, D).r(1, 3, 42, 4, D); for (let f = 0; f < 4; f++) for (const x of [6, 16, 25]) p.r(x, 10 + f * 12, 7, 8, (f + x) % 3 ? '#39506b' : '#ffd27a'); for (const x of [8, 20, 32]) p.r(x, 0, 1, 4, '#9a5a3a'); return p.ol(); },
+  sapling() { const p = new Pix(26, 42); p.r(12, 20, 2, 20, '#6b4436').r(17, 14, 2, 26, '#a8672f').r(13, 24, 5, 1, '#eef1f4').e(12, 12, 8, 8, '#578a5c').e(10, 9, 4, 4, '#79ab68').p('#2f5648', 14, 15, 17, 11, 9, 16); return p.ol(); },
   lamp() { const p = new Pix(22, 64); p.r(10, 16, 2, 44, '#3f3350').r(8, 58, 6, 4, '#3f3350').r(4, 16, 14, 2, '#3f3350'); for (const x of [2, 14]) p.rr(x, 8, 6, 9, '#ffd98a').r(x + 1, 9, 2, 5, '#fff6d8').r(x, 7, 6, 2, '#3f3350'); return p.ol(); },
   tree() { const p = new Pix(48, 62); p.r(21, 40, 6, 20, '#6b4436').r(21, 40, 2, 20, '#8a5a42'); p.e(24, 24, 20, 17, '#3f6b52').e(20, 18, 14, 11, '#578a5c').e(31, 25, 9, 7, '#4a7a57'); for (let i = 0; i < 22; i++) p.p(i % 2 ? '#79ab68' : '#2f5648', 9 + ((i * 17) % 30), 10 + ((i * 11) % 26)); return p.ol(); },
   cart() { const p = new Pix(46, 52); p.r(3, 4, 40, 3, '#fbf6ee'); for (let i = 0; i < 5; i++) p.r(3 + i * 8, 4, 4, 7, '#d8393f').r(7 + i * 8, 4, 4, 7, '#fbf6ee'); p.r(5, 10, 2, 16, '#7c4620').r(39, 10, 2, 16, '#7c4620').rr(3, 26, 40, 16, '#d8393f').r(3, 37, 40, 4, '#a32536').r(7, 17, 32, 9, '#ffe3a6').r(14, 30, 18, 6, '#ffd98a'); for (const x of [8, 17, 26]) miniSimit(p, x + 2, 22); for (const x of [13, 22]) miniSimit(p, x + 2, 18); p.e(12, 45, 5, 5, '#5b4a66').e(34, 45, 5, 5, '#5b4a66').e(12, 45, 2, 2, '#c2b6cc').e(34, 45, 2, 2, '#c2b6cc'); return p.ol(); },
@@ -260,6 +349,7 @@ const PROPS = {
 };
 
 const ICON = {
+  bullet: () => new Pix(9, 9).e(4, 4, 2.6, 2.6, '#ffb03b').r(3, 3, 2, 2, '#fff').ol(),
   simit: () => drawSimit(new Pix(18, 18), 8.5, 8.5, 7.4).ol(),
   simitBlade() { const p = new Pix(26, 26); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; p.l(12.5 + Math.cos(a) * 6, 12.5 + Math.sin(a) * 6, 12.5 + Math.cos(a + 0.35) * 11, 12.5 + Math.sin(a + 0.35) * 11, '#e6eef5', 2); } const s = drawSimit(new Pix(18, 18), 8.5, 8.5, 7.4); s.d.forEach((c, i) => c && p.s(4 + (i % 18), 4 + ((i / 18) | 0), c)); return p.ol(); },
   balik: () => drawFish(new Pix(16, 10), 4, 2, true).ol(),
@@ -291,11 +381,13 @@ const flip = c => { const o = document.createElement('canvas'); o.width = c.widt
 
 // name: karakter ya da düşman; frame 0-3; atk: vuruş duruşu; flash: beyaz vuruş hali
 export const actor = (name, frame, left, flash, atk) => memo(`${name}${frame}${left ? 'L' : ''}${flash ? 'F' : ''}${atk || ''}`, () => {
-  const p = name === 'pigeon' ? pigeon(frame) : name === 'boss' ? boss(frame, atk) : name === 'burger' || name === 'slider' ? burger(frame, name === 'slider', atk) : name === 'thief' ? thief(frame) : name === 'cat' ? cat(frame) : BIG[name] ? bigPerson(BIG[name], frame, atk) : name === 'ghost' ? tram(true) : person(PEOPLE[name], frame, atk).ol();
+  const p = name === 'pigeon' ? pigeon(frame) : name === 'boss' ? boss(frame, atk) : name === 'burger' || name === 'slider' ? burger(frame, name === 'slider', atk) : name === 'thief' ? thief(frame) : name === 'cat' ? cat(frame) : BIG[name] ? bigPerson(BIG[name], frame, atk) : name === 'ghost' ? tram(true) : name === 'metro' ? metrobus(left, true) : name === 'dolmus' ? minibus(left) : name === 'courier' ? courier() : person(PEOPLE[name], frame, atk).ol();
   const c = p.cv(flash);
   return left ? flip(c) : c;
 });
+// Konuşma balonu
+export const bubble = s => memo('b' + s, () => { const w = s.length * 4 + 5, p = new Pix(w, 16).rr(1, 1, w - 2, 10, '#fff').r(5, 11, 4, 1, '#fff').r(5, 12, 2, 1, '#fff'); return word(p, 3, 4, s, INK).ol().cv(); });
 export const icon = (k, flash) => memo('i' + k + (flash ? 'F' : ''), () => ICON[k]().cv(flash));
 export const prop = k => memo('p' + k, () => PROPS[k]().cv());
-export const tramSprite = left => memo('tram' + left, () => { const c = tram().cv(); return left ? flip(c) : c; });
+export const tramSprite = (left, map) => memo('tram' + left + map, () => { const c = (map === 'esenyurt' ? metrobus(left) : tram()).cv(); return left ? flip(c) : c; });
 export const PROP_NAMES = Object.keys(PROPS), ICON_NAMES = Object.keys(ICON);

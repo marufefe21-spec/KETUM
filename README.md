@@ -1,10 +1,12 @@
 # KETUM
 
-Taksim'de geçen, tarayıcıda oynanan pixel art hayatta kalma oyunu. Tek kişi ya da linkle girilen odada en fazla 4 kişi.
+Taksim ve Esenyurt'ta geçen, tarayıcıda oynanan pixel art hayatta kalma oyunu. Tek kişi ya da linkle girilen odada en fazla 4 kişi.
 
 - **Oyna:** WASD, ok tuşları ya da dokunup sürükle. Saldırılar otomatik. Kartları 1-2-3 ile de seçebilirsin.
 - **Birleşme:** İki silah da seviye 3 olunca açılır. İkisi sende olabilir ya da yan yana duran iki oyuncuda.
-- **Tur:** 15 dakika, 5 boss. Hortlak Tramvay'ı yenen kazanır.
+- **Haritalar:** Oyna'ya basınca seçilir. Esenyurt, Taksim'i bitirince açılır. Haritalar `js/sim.js` içindeki `MAPS` ile `js/render.js` içindeki `SCENE`.
+- **Düşman kitabı:** Menüdeki Düşmanlar düğmesi. Bir düşman ekranında görününce sayfası açılır.
+- **Tur:** 15 dakika. Taksim'de 5 boss (final Hortlak Tramvay), Esenyurt'ta 3 boss (final Tekel Basan).
 - **Açılma ve dükkân:** Koşullar ve fiyatlar `js/meta.js` içinde. Kayıt tarayıcıda durur.
 
 ## Çalıştırma

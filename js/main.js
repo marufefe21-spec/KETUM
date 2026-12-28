@@ -1,8 +1,8 @@
-import { Sim, move, BOSSES, DIFFS, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, K } from './sim.js';
-import { Renderer } from './render.js';
+import { Sim, move, BOOK, MAPS, DIFFS, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, K, isBoss } from './sim.js';
+import { Renderer, KIND, mapPic } from './render.js';
 import { Host, Client, RemoteView, cleanCode, MAX_PLAYERS } from './net.js';
 import { actor, icon, PEOPLE } from './sprites.js';
-import { UNLOCKS, UPGRADES, isOpen, price, buy, load, settle } from './meta.js';
+import { UNLOCKS, UPGRADES, isOpen, isSeen, price, buy, resetUp, load, settle } from './meta.js';
 import { unlock, setMuted, play, music } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -16,6 +16,7 @@ const save = load(store.get('save'));
 const keep = () => store.set('save', JSON.stringify(save));
 let ch = CHAR_IDS.includes(store.get('ch')) && isOpen(save, store.get('ch')) ? store.get('ch') : 'simitci', sel = ch; // sel kilitli biri de olabilir
 let diff = Object.hasOwn(DIFFS, store.get('diff') || '') && isOpen(save, store.get('diff')) ? store.get('diff') : 'normal';
+let map = 'taksim';
 let mode = 'menu'; // menu | solo | host | client
 let view = null, sim = null, me = 0, net = null, paused = false, ended = false;
 
@@ -47,22 +48,62 @@ function drawDiff() {
   }));
 }
 function drawShop() {
-  $('purse').replaceChildren(pic(icon('coin'), 2), String(save.gold));
+  $('purse').replaceChildren(pic(icon('coin'), 2), save.all ? 'Sınırsız' : String(save.gold));
+  $('reset-up').textContent = 'Güçleri sıfırla'; $('reset-up').disabled = !Object.values(save.up).some(Boolean);
   $('goods').replaceChildren(...Object.entries(UPGRADES).map(([k, u]) => {
-    const l = save.up[k], full = l >= u.max, b = el('button', { type: 'button', disabled: full || save.gold < price(save, k), onclick: () => { if (buy(save, k)) { keep(); play('coin'); drawShop(); } } },
+    const l = save.up[k], full = l >= u.max, b = el('button', { type: 'button', disabled: full || (!save.all && save.gold < price(save, k)), onclick: () => { if (buy(save, k)) { keep(); play('coin'); drawShop(); } } },
       pic(icon(u.icon), 2), el('b', { textContent: u.name }), el('span', { textContent: u.text }), el('small', {}, ...Array.from({ length: u.max }, (_, i) => el('i', { className: i < l ? 'f' : '' }))), el('em', { textContent: full ? 'Tamam' : price(save, k) + ' altın' }));
     return b;
   }));
   $('open-all').checked = save.all;
 }
-$('open-all').onchange = e => { save.all = e.target.checked; keep(); if (!isOpen(save, ch)) ch = 'simitci'; if (!isOpen(save, diff)) diff = 'normal'; choose(isOpen(save, sel) ? sel : ch); drawDiff(); };
+// İlk basış sorar, ikincisi sıfırlar.
+$('reset-up').onclick = e => {
+  const ask = save.spent ? `Emin misin? ${save.spent} altın geri gelir` : 'Emin misin?';
+  if (e.target.textContent !== ask) { e.target.textContent = ask; return; }
+  resetUp(save); keep(); play('coin'); drawShop();
+};
+$('open-all').onchange = e => { save.all = e.target.checked; keep(); if (!isOpen(save, ch)) ch = 'simitci'; if (!isOpen(save, diff)) diff = 'normal'; choose(isOpen(save, sel) ? sel : ch); drawDiff(); drawShop(); };
 function tab(name) {
   $('who').hidden = $('diff-row').hidden = name === 'shop'; if (name === 'shop') drawShop();
   for (const t of ['solo', 'online', 'shop']) { $(t).hidden = t !== name; $('tab-' + t).setAttribute('aria-selected', t === name); } }
 $('tab-solo').onclick = () => { leaveRoom(); tab('solo'); };
 $('tab-online').onclick = () => tab('online');
 $('tab-shop').onclick = () => { leaveRoom(); tab('shop'); };
-$('play').onclick = startSolo;
+$('play').onclick = () => pickMap(startSolo);
+
+// Harita seçimi: tek kişide Oyna, odada Başlat buraya gelir.
+function pickMap(go) {
+  $('map-msg').textContent = '';
+  $('map-list').replaceChildren(...Object.entries(MAPS).map(([id, m]) => {
+    const open = isOpen(save, id), b = el('button', { type: 'button', className: open ? '' : 'locked', onclick: () => {
+      if (!open) { $('map-msg').textContent = `${m.name} kilitli. ${UNLOCKS[id].text}`; return; }
+      map = id; $('maps').close(); go();
+    } }, mapPic(id), el('b', { textContent: m.name }), el('span', { textContent: open ? m.text : UNLOCKS[id].text }));
+    if (!open) b.querySelector('b').prepend(pic(icon('kilit'), 1.5)); return b;
+  }));
+  $('maps').showModal();
+}
+
+// Düşman kitabı
+$('open-book').onclick = () => {
+  const all = Object.keys(BOOK).map(Number).sort((a, b) => isBoss(a) - isBoss(b)); // bosslar sonda
+  const count = l => `${l.filter(k => isSeen(save, k)).length} / ${l.length}`;
+  $('book-count').textContent = count(all);
+  const page = k => {
+    const seen = isSeen(save, k);
+    return el('li', { className: seen ? '' : 'locked' }, el('div', {}, pic(actor(KIND[k], 0, false), 2)), el('b', { textContent: seen ? BOOK[k].name : '???' }), el('span', { textContent: seen ? BOOK[k].text : 'Oyunda karşılaşınca açılır.' }));
+  };
+  $('book-list').replaceChildren(...Object.entries(MAPS).flatMap(([id, m]) => { const l = all.filter(k => (BOOK[k].map || 'taksim') === id); return [el('li', { className: 'where' }, el('h3', { textContent: m.name }), count(l)), ...l.map(page)]; }));
+  $('book').showModal(); $('book').scrollTop = 0;
+};
+for (const id of ['maps', 'book']) $(id + '-close').onclick = () => $(id).close();
+// Ekrana giren düşmanı kitaba yazar.
+function meet() {
+  const p = view.players[me], n = save.seen.length;
+  for (const l of view.lists) for (const e of l) if (BOOK[e.k] && !save.seen.includes(e.k) && Math.abs(e.x - p.x) < R.w / 2 && Math.abs(e.y - p.y) < R.h / 2) save.seen.push(e.k);
+  if (save.seen.length > n) keep();
+}
 
 function drawCast(t) {
   for (const c of cast) {
@@ -100,7 +141,7 @@ $('join').onsubmit = async e => {
   busy(true); say('Odaya bağlanıyor…');
   const c = net = new Client(profile(), {
     lobby: m => { if (mode === 'client') toMenu(); say(''); showRoom(m.list, m.you, code, m.diff); },
-    start: m => { view = new RemoteView(m.roster, m.you, m.diff); me = m.you; begin('client'); },
+    start: m => { view = new RemoteView(m.roster, m.you, m.diff, m.map); me = m.you; begin('client'); },
     s: m => { if (mode === 'client') view.apply(m); },
     lost: () => { toMenu(); tab('online'); leaveRoom('Odayı kuran çıktı ya da bağlantı koptu.'); },
   });
@@ -111,7 +152,7 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Kopyalandı'; } catch { say(url); }
   setTimeout(() => { $('copy').textContent = 'Linki kopyala'; }, 1500);
 };
-$('start').onclick = () => { const roster = net.start(); sim = view = new Sim(roster, undefined, net.diff); me = 0; begin('host'); };
+$('start').onclick = () => pickMap(() => { const roster = net.start(map); sim = view = new Sim(roster, undefined, net.diff, map); me = 0; begin('host'); });
 
 const lastIn = new Map();
 function remoteInput(pid, m) {
@@ -121,13 +162,13 @@ function remoteInput(pid, m) {
 }
 
 // --- tur ---
-function startSolo() { leaveRoom(); sim = view = new Sim([{ name: CHARS[ch].name, ch, up: save.up }], undefined, diff); me = 0; begin('solo'); }
+function startSolo() { leaveRoom(); sim = view = new Sim([{ name: CHARS[ch].name, ch, up: save.up }], undefined, diff, map); me = 0; begin('solo'); }
 function begin(m) {
   mode = m; paused = ended = settled = false; R.reset(); pending = []; keys.clear(); stick = null; gearKey = teamKey = '';
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   $('menu').hidden = true; $('hud').hidden = false; document.activeElement?.blur();
   setTicker(m === 'host');
-  banner(DIFFS[view.diff].name === 'Normal' ? 'Taksim' : 'Taksim, ' + DIFFS[view.diff].name); music('run');
+  banner(MAPS[view.map].name + (view.diff === 'normal' ? '' : ', ' + DIFFS[view.diff].name)); music('run');
 }
 let settled = true;
 // Turun altınını ve açılanları bir kere kaydeder; yarıda çıkınca da geçerli.
@@ -145,9 +186,9 @@ function finish() {
   ended = true; const { earned, opened } = bank(); music(null); play(view.won ? 'win' : 'lose'); if ($('cards').open) $('cards').close(); if ($('paused').open) $('paused').close();
   setTimeout(() => {
     if (mode === 'menu' || !ended) return;
-    $('end-title').textContent = view.won ? 'Taksim senin!' : 'Taksim seni yuttu';
-    $('end-text').textContent = view.won ? 'Hortlak Tramvay hurdaya çıktı.' : view.boss ? `${BOSSES.find(b => b.k === view.boss.k).name} günü kazandı.` : 'Kalabalık çok geldi.';
-    $('opened').replaceChildren(...opened.map(id => el('li', {}, CHARS[id] ? pic(actor(id, 0, false), 1.5) : pic(icon('kilit'), 2), el('span', { textContent: `${(CHARS[id] || DIFFS[id]).name} açıldı!` }))));
+    $('end-title').textContent = MAPS[view.map].name + (view.won ? ' senin!' : ' seni yuttu');
+    $('end-text').textContent = view.won ? MAPS[view.map].win : view.boss ? `${BOOK[view.boss.k].name} günü kazandı.` : 'Kalabalık çok geldi.';
+    $('opened').replaceChildren(...opened.map(id => el('li', {}, CHARS[id] ? pic(actor(id, 0, false), 1.5) : pic(icon('kilit'), 2), el('span', { textContent: `${(CHARS[id] || DIFFS[id] || MAPS[id]).name} açıldı!` }))));
     $('stats').replaceChildren(...[['Süre', time(view.t)], ['Seviye', view.level], ['Düşman', view.kills], ['Altın', '+' + earned]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
     $('again').textContent = mode === 'solo' ? 'Tekrar oyna' : mode === 'host' ? 'Odaya dön' : 'Kurucu bekleniyor'; $('again').disabled = mode === 'client';
     $('end').showModal();
@@ -244,10 +285,10 @@ let bannerTimer;
 function banner(text) { const b = $('banner'); b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('go'), 2300); }
 function notices(fx) {
   for (const [type, a, b] of fx) {
-    if (type === 'boss') { banner(BOSSES.find(x => x.k === a).name + '!'); music('boss'); }
+    if (type === 'boss') { banner(BOOK[a].name + '!'); music('boss'); }
     else if (type === 'chest' && a === me) banner(b.length ? 'Sandık: ' + b.map(k => ITEMS[k].name).join(', ') : 'Sandık: 20 altın');
-    else if (type === 'bell') banner('Tramvay geliyor!');
-    else if (type === 'wave') banner({ [K.pigeon]: 'Güvercin sürüsü!', [K.tourist]: 'Turist kafilesi!', [K.flyer]: 'Broşürcüler!', [K.cat]: 'Kediler!', [K.luggage]: 'Valizliler!', [K.balloon]: 'Baloncular!', [K.scooter]: 'Scooter çetesi!' }[a]);
+    else if (type === 'bell') banner(MAPS[view.map].ride + ' geliyor!');
+    else if (type === 'wave') banner({ [K.pigeon]: 'Güvercin sürüsü!', [K.tourist]: 'Turist kafilesi!', [K.flyer]: 'Broşürcüler!', [K.cat]: 'Kediler!', [K.luggage]: 'Valizliler!', [K.balloon]: 'Baloncular!', [K.scooter]: 'Scooter çetesi!', [K.knife]: 'Kekolar geldi!', [K.gunner]: 'Silahlı kekolar!', [K.agent]: 'Emlakçılar!', [K.courier]: 'Kurye filosu!', [K.passenger]: 'Metrobüs boşaldı!' }[a]);
     else if (type === 'fuse') banner(FUSIONS.find(f => f.bit === b).name + '!');
     else if (type === 'down' && view.players.length > 1) banner(a === me ? 'Düştün, arkadaşını bekle' : view.players[a].name + ' düştü, kaldır!');
     else if (type === 'ouch' && a === me) { const o = $('ouch'); o.classList.remove('go'); void o.offsetWidth; o.classList.add('go'); }
@@ -261,12 +302,13 @@ function sounds(fx) {
     if (type === 'kill' && view.beaten.length && !view.boss && !ended) music('run');
   }
 }
-let gearKey = '', teamKey = '', cardsFor = 0;
+let gearKey = '', teamKey = '', cardsFor = 0, metAt = 0;
 function hud() {
+  if (performance.now() - metAt > 250) { metAt = performance.now(); meet(); }
   const v = view, p = v.players[me];
   $('xp').firstChild.style.width = Math.min(100, (v.xp / v.need) * 100) + '%'; $('lv').textContent = 'Seviye ' + v.level;
   $('clock').textContent = time(v.t); $('kills').textContent = v.stale ? 'Bağlantı bekleniyor…' : `${v.kills} düşman, ${v.gold} altın`;
-  $('boss').hidden = !v.boss; if (v.boss) $('boss').firstElementChild.textContent = BOSSES.find(b => b.k === v.boss.k).name; if (v.boss) $('boss').querySelector('i').style.width = Math.max(0, (v.boss.hp / v.boss.max) * 100) + '%';
+  $('boss').hidden = !v.boss; if (v.boss) $('boss').firstElementChild.textContent = BOOK[v.boss.k].name; if (v.boss) $('boss').querySelector('i').style.width = Math.max(0, (v.boss.hp / v.boss.max) * 100) + '%';
   const gk = JSON.stringify([p.w, p.p, p.fu]);
   if (gk !== gearKey) {
     gearKey = gk; const lit = new Set(FUSIONS.filter(f => p.fu & f.bit).flatMap(f => [f.a, f.b]));

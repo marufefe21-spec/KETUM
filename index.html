@@ -5,7 +5,7 @@
 <title>KETUM</title>
 <meta name="claude:search" content="KETUM, tarayıcıda oynanan pixel art hayatta kalma oyunu. Taksim'de Simitçi, Balıkçı, Dönerci ya da Çaycı gibi karakterlerle yürürsün, saldırılar otomatiktir; seviye atladıkça silahlar birleşir, 15 dakikada 5 boss gelir, altınla güç ve karakter açılır. Vampire Survivors benzeri, 4 kişiye kadar co-op.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Taksim'de geçen, arkadaşlarla oynanan pixel art hayatta kalma oyunu.">
+<meta name="description" content="Taksim ve Esenyurt'ta geçen, arkadaşlarla oynanan pixel art hayatta kalma oyunu.">
 <meta name="theme-color" content="#24152b">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,6 +13,7 @@
 <canvas id="game" aria-label="Oyun alanı"></canvas>
 
 <main id="menu">
+  <button id="open-book" type="button">Düşmanlar</button>
   <button class="mute" type="button">Ses açık</button>
   <h1>KETUM</h1>
   <div id="cast" role="radiogroup" aria-label="Karakterini seç"></div>
@@ -45,7 +46,8 @@
     <div role="tabpanel" id="shop" aria-labelledby="tab-shop" hidden>
       <div class="purse" id="purse"></div>
       <div id="goods"></div>
-      <label class="check"><input type="checkbox" id="open-all"> Deneme: bütün karakterleri ve zorlukları aç</label>
+      <button id="reset-up" type="button">Güçleri sıfırla</button>
+      <label class="check"><input type="checkbox" id="open-all"> Deneme: bütün karakterleri, zorlukları, haritaları ve düşmanları aç, altın sınırsız olsun</label>
     </div>
   </section>
 </main>
@@ -62,6 +64,8 @@
   <div id="ouch"></div>
 </div>
 
+<dialog id="maps" aria-labelledby="maps-title"><h2 id="maps-title">Nerede oynuyoruz?</h2><div id="map-list"></div><p id="map-msg" role="status"></p><button id="maps-close">Geri</button></dialog>
+<dialog id="book" aria-labelledby="book-title"><div class="head"><h2 id="book-title">Düşmanlar</h2><span id="book-count"></span><button id="book-close">Kapat</button></div><ul id="book-list"></ul></dialog>
 <dialog id="cards" aria-labelledby="cards-title"><h2 id="cards-title">Seviye atladın</h2><p id="cards-sub"></p><div id="offer"></div></dialog>
 <dialog id="paused" aria-labelledby="paused-title"><h2 id="paused-title"></h2><button class="mute" type="button">Ses açık</button><div class="row"><button id="quit">Menüye dön</button><button class="big" id="resume">Devam</button></div></dialog>
 <dialog id="end" aria-labelledby="end-title"><h2 id="end-title"></h2><p id="end-text"></p><dl id="stats"></dl><ul id="opened"></ul><div class="row"><button id="to-menu">Menü</button><button class="big" id="again">Tekrar oyna</button></div></dialog>
