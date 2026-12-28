@@ -1,5 +1,5 @@
 // Odayı kuranın cihazı sunucudur. PeerJS yalnız tarayıcıları tanıştırır, oyun verisi doğrudan akar.
-import { CHARS, DIFFS, K, isBoss } from './sim.js';
+import { CHARS, DIFFS, MAPS, K, isBoss } from './sim.js';
 import { cleanUp } from './meta.js';
 
 const PREFIX = 'ketum-oyun-', ABC = 'ABCDEFGHJKMNPRSTUVYZ23456789';
@@ -51,10 +51,10 @@ export class Host {
   lobby() { if (this.started) return; const list = this.slots.map(({ name, ch }) => ({ name, ch })); this.slots.forEach((s, i) => s.conn?.open && s.conn.send({ t: 'lobby', list, you: i, diff: this.diff })); this.on.lobby(list, 0); }
   setChar(ch) { this.slots[0].ch = cleanChar(ch); this.lobby(); }
   setDiff(d) { this.diff = d; this.lobby(); }
-  start() {
+  start(map) {
     this.started = true;
     const roster = this.slots.map(({ name, ch, up }) => ({ name, ch, up }));
-    this.slots.forEach((s, i) => { s.pid = i; s.conn?.send({ t: 'start', roster, you: i, diff: this.diff }); });
+    this.slots.forEach((s, i) => { s.pid = i; s.conn?.send({ t: 'start', roster, you: i, diff: this.diff, map }); });
     return roster;
   }
   backToLobby() { this.started = false; this.lobby(); }
@@ -108,7 +108,8 @@ export function encode(sim, pid, fx) {
 
 // İstemcinin gördüğü dünya. Sim ile aynı alan adlarını taşır, böylece çizim kodu ortaktır.
 export class RemoteView {
-  constructor(roster, you, diff) {
+  constructor(roster, you, diff, map) {
+    this.map = Object.hasOwn(MAPS, map) ? map : 'taksim';
     this.diff = Object.hasOwn(DIFFS, diff) ? diff : 'normal'; this.gold = 0; this.beaten = [];
     this.me = you; this.t = 0; this.phase = 'play'; this.level = 1; this.xp = 0; this.need = 5; this.kills = 0; this.levelLeft = 0; this.won = false; this.boss = null;
     this.tram = { st: 0, x: 0, y: 0, dir: 1 }; this.fx = []; this.ents = new Map(); this.lists = [[]]; this.last = 0; this.gap = 0.07;

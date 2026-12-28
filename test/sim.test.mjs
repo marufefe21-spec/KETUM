@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Sim, move, K, BOSSES, MAX_LV, CHAR_IDS } from '../js/sim.js';
+import { Sim, move, K, BOSSES, BOOK, MAX_LV, CHAR_IDS } from '../js/sim.js';
 import { blank, load, settle, buy, isOpen } from '../js/meta.js';
 
 const DT = 1 / 60;
@@ -108,7 +108,7 @@ test('bosslar: hepsi saldırır, final yenilince tur kazanılır', () => {
     const s = new Sim([{ name: 'a', ch: 'cayci' }], 5), p = s.players[0]; p.max = p.hp = 1e9; p.w = {}; s.t = b.at - 0.01; s.wave = 99; s.bossN = BOSSES.indexOf(b);
     s.step(DT); const e = s.boss, kinds = new Set(); assert.equal(e.k, b.k);
     for (let i = 0; i < 60 * 25; i++) { s.foes = s.foes.filter(f => f === e); s.xp = 0; move(p, Math.cos(i / 200), Math.sin(i / 200), DT, s); s.step(DT); for (const f of s.fx.splice(0)) kinds.add(f[0]); }
-    assert.ok(Number.isFinite(e.x)); assert.ok(kinds.has({ [K.burger]: 'slam', [K.boss]: 'screech', [K.selfie]: 'flash', [K.ice]: 'hook', [K.ghost]: 'ouch' }[b.k]), b.name + [...kinds]);
+    assert.ok(Number.isFinite(e.x)); assert.ok(kinds.has({ [K.burger]: 'slam', [K.boss]: 'screech', [K.selfie]: 'flash', [K.ice]: 'hook', [K.ghost]: 'ouch' }[b.k]), b.k + ' ' + [...kinds]);
     s.hit(e, 1e9, 0, 0, 'simit', p); assert.equal(s.won, b.k === K.ghost);
   }
 });
@@ -130,10 +130,12 @@ test('yeni düşmanlar: martı çalar ve geri verir, valiz önden keser, kedi te
 test('açılma zinciri', () => {
   const s = blank(); assert.ok(isOpen(s, 'simitci') && isOpen(s, 'balikci') && !isOpen(s, 'donerci') && isOpen(s, 'normal') && !isOpen(s, 'zor'));
   settle(s, { t: 181, won: false, diff: 'normal', gold: 10 }); assert.ok(isOpen(s, 'donerci') && !isOpen(s, 'cayci'));
-  assert.deepEqual(settle(s, { t: 330, won: false, diff: 'normal', gold: 0, beaten: [K.boss] }).opened, ['cayci']); assert.deepEqual(settle(s, { t: 930, won: true, diff: 'normal', gold: 10 }).opened, ['zor']);
+  assert.deepEqual(settle(s, { t: 330, won: false, diff: 'normal', gold: 0, beaten: [K.boss] }).opened, ['cayci']); assert.deepEqual(settle(s, { t: 930, won: true, diff: 'normal', gold: 10 }).opened, ['zor', 'esenyurt']);
   assert.deepEqual(settle(s, { t: 330, won: true, diff: 'zor', gold: 10 }).opened, ['midyeci', 'kabus']);
   assert.deepEqual(settle(s, { t: 330, won: true, diff: 'kabus', gold: 100 }).opened, ['darbukaci']);
   assert.equal(s.gold, 10 + 10 + 15 + 220); assert.ok(buy(s, 'can')); assert.equal(s.up.can, 1);
+  assert.ok(isOpen(s, 'esenyurt') && !isOpen(blank(), 'esenyurt') && isOpen(blank(), 'taksim'));
+  assert.deepEqual(load(JSON.stringify({ seen: [K.cat, 999, 'x', K.cat] })).seen, [K.cat]); assert.deepEqual(load('{"seen":5}').seen, []); assert.ok(BOSSES.every(b => BOOK[b.k]));
   assert.deepEqual(load('{bozuk'), blank()); assert.equal(load('{"gold":-5,"up":{"can":99}}').up.can, 5);
 });
 

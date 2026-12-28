@@ -245,7 +245,60 @@ function tram(ghost) {
   return p.ol();
 }
 
+function metrobus(left) {
+  const p = new Pix(150, 54), W = '#eef1f4', D = '#c2c8d2', T = '#1fa3a8';
+  for (const [x, w] of [[3, 66], [79, 67]]) p.rr(x, 6, w, 38, W).r(x, 34, w, 9, T).r(x, 32, w, 2, D).r(x + 6, 3, w - 14, 4, D);
+  p.r(69, 9, 10, 33, '#4a4f60'); for (let x = 70; x < 79; x += 3) p.r(x, 9, 1, 33, '#2f3444');
+  for (const x of [8, 40, 84, 116]) p.r(x, 11, 14, 14, '#39506b').r(x + 1, 12, 4, 6, '#a9c9e0');
+  for (const x of [25, 57, 101]) p.r(x, 11, 11, 31, '#2f3f56').r(x + 5, 11, 1, 31, W);
+  for (const [x, c] of [[12, '#7a4a9c'], [44, '#c92f35'], [88, '#3f7f52'], [121, '#d99a1c']]) p.e(x + 4, 17, 2.6, 3, '#d99a78').r(x + 1, 20, 7, 5, c);
+  p.r(134, 10, 11, 17, '#39506b').r(136, 12, 3, 8, '#a9c9e0').r(110, 4, 33, 7, INK);
+  const s = word(new Pix(31, 5), 0, 0, 'ESENYURT', '#ffb03b'); // sola dönünce yazı ters çıkmasın
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 31; x++) p.s(111 + x, 5 + y, s.g(left ? 30 - x : x, y) || INK);
+  p.r(0, 43, 150, 3, '#3a3f50'); for (const x of [18, 58, 96, 130]) p.e(x, 46, 6, 6, '#2b2f3d').e(x, 46, 2, 2, '#a5abba');
+  p.r(144, 37, 3, 4, '#fff3b0').r(3, 37, 2, 4, '#d8283a'); return p.ol();
+}
+// 3x5 tabela harfleri
+const ABC = { A: '25755', D: '65556', E: '74747', I: '22222', K: '55655', L: '44447', M: '57755', N: '57775', R: '65655', S: '74717', T: '72222', U: '55557', Y: '55222' };
+function word(p, x, y, s, c) { for (const ch of s) { if (ABC[ch]) [...ABC[ch]].forEach((v, j) => { for (let i = 0; i < 3; i++) if ((+v >> (2 - i)) & 1) p.s(x + i, y + j, c); }); x += 4; } return p; }
+function car(body, dark) {
+  const p = new Pix(64, 34);
+  p.rr(14, 3, 34, 14, dark).r(17, 6, 13, 9, '#39506b').r(33, 6, 12, 9, '#39506b').r(18, 7, 4, 4, '#a9c9e0').r(34, 7, 4, 4, '#a9c9e0');
+  p.rr(2, 14, 60, 12, body).r(3, 22, 58, 3, dark).r(31, 15, 1, 9, dark).r(35, 17, 4, 1, dark).r(59, 16, 3, 4, '#fff3b0').r(2, 16, 3, 4, '#d8283a').r(1, 24, 62, 2, '#3a3f50');
+  for (const x of [14, 49]) p.e(x, 26, 5, 5, '#2b2f3d').e(x, 26, 2, 2, '#c2c8d2');
+  return p.ol();
+}
+
 const PROPS = {
+  tower() { // balkonlu, çanak antenli apartman
+    const p = new Pix(90, 164), B = '#d9b48a', S = '#b98f69';
+    p.r(4, 8, 82, 154, B).r(78, 8, 8, 154, S).r(2, 5, 86, 5, '#8d7f86').r(12, 1, 14, 5, '#b9bdc8').r(40, 0, 2, 6, '#5a5f70').r(36, 1, 10, 1, '#5a5f70');
+    for (let f = 0; f < 6; f++) {
+      const y = 15 + f * 22;
+      p.r(4, y + 18, 82, 2, S);
+      for (const x of [9, 60]) p.r(x, y, 14, 13, '#efe6da').r(x + 1, y + 1, 12, 11, (f * 3 + x) % 4 ? '#3c4258' : '#ffd27a').r(x + 7, y + 1, 1, 11, '#efe6da');
+      p.r(29, y - 1, 26, 15, '#3c4258').r(31, y + 1, 9, 12, f % 2 ? '#ffd27a' : '#566080').r(27, y + 9, 30, 9, f % 3 ? '#c9ccd4' : '#c96a4a').r(27, y + 9, 30, 1, '#fff');
+      if (f % 2) for (const [i, c] of ['#d8393f', '#fff', '#3a7fc4', '#ffd23e'].entries()) p.r(29 + i * 7, y + 5, 5, 6, c);
+      else p.e(52, y + 5, 4, 4, '#eef1f4').p('#8d93a3', 52, y + 5, 53, y + 6);
+      if (f % 3 === 1) p.r(76, y + 4, 8, 6, '#eef1f4').r(78, y + 6, 4, 2, '#8d93a3');
+    }
+    p.r(6, 146, 34, 16, '#3a7f52').r(6, 142, 34, 5, '#d8393f').r(9, 150, 28, 9, '#ffe3a6').r(50, 146, 14, 16, '#4a4f60').r(52, 148, 10, 14, '#6d7488');
+    return p.ol(); },
+  skeleton() { // bitmeyen inşaat
+    const p = new Pix(110, 142), C = '#a4a7b0', D = '#7d818d';
+    for (let f = 0; f < 4; f++) { const y = 18 + f * 30; for (const x of [6, 36, 66, 96]) p.r(x, y, 7, 32, C).r(x + 5, y, 2, 32, D); p.r(2, y, 106, 6, C).r(2, y + 5, 106, 2, D); if (f > 1) p.r(43, y + 7, 23, 23, '#b5654a'); if (f > 1) for (let j = 0; j < 23; j += 4) p.r(43, y + 7 + j, 23, 1, '#d9a184').r(47 + (j % 8) * 2, y + 7 + j, 1, 4, '#d9a184'); }
+    for (const x of [7, 11, 37, 41, 67, 71, 97, 101]) p.r(x, 4 + (x % 3) * 2, 1, 14, '#9a5a3a');
+    p.r(74, 58, 21, 19, '#d8703a'); for (let i = 0; i < 21; i += 3) p.r(74 + i, 58, 1, 19, '#b5552a');
+    p.e(52, 134, 13, 6, '#c9b08a').e(52, 132, 8, 4, '#dcc7a2'); return p.ol(); },
+  sale() { const p = new Pix(62, 58); p.r(10, 30, 4, 26, '#5a5f70').r(48, 30, 4, 26, '#5a5f70').rr(2, 3, 58, 30, '#d8393f').r(4, 5, 54, 26, '#ffd23e'); word(p, 17, 9, 'SATILIK', INK); word(p, 21, 18, 'DAIRE', '#c92f35'); return p.r(8, 26, 46, 2, '#c92f35').ol(); },
+  emlak() { const p = new Pix(58, 56); p.r(4, 14, 50, 40, '#e6e0d6').r(48, 14, 6, 40, '#bdb4aa').rr(1, 4, 56, 13, '#2350b8'); word(p, 19, 8, 'EMLAK', '#fff'); p.r(8, 21, 24, 20, '#39506b').r(36, 21, 11, 33, '#4a4f60').r(38, 24, 7, 14, '#a9c9e0'); for (let i = 0; i < 6; i++) p.r(10 + (i % 3) * 7, 23 + ((i / 3) | 0) * 9, 5, 6, ['#fff', '#ffd23e', '#fff', '#ff9a72', '#fff', '#8ff0a0'][i]); return p.r(4, 50, 32, 4, '#a89f96').ol(); },
+  pole() { const p = new Pix(34, 84); p.r(15, 8, 3, 72, '#7b8090').r(12, 78, 9, 4, '#5a5f70').r(16, 6, 13, 2, '#7b8090').rr(23, 6, 9, 4, '#eaf6ff').r(5, 20, 23, 2, '#6b4436').r(6, 17, 2, 3, '#eef1f4').r(25, 17, 2, 3, '#eef1f4').r(11, 40, 11, 8, '#ffd23e').r(13, 42, 7, 1, INK).r(13, 45, 5, 1, INK); return p.ol(); },
+  bin() { const p = new Pix(34, 28); p.rr(2, 6, 30, 16, '#3f8f5a').r(2, 4, 30, 4, '#2f6f45').r(6, 11, 2, 8, '#2f6f45').r(25, 11, 2, 8, '#2f6f45').rr(8, 1, 9, 5, '#2b2f3d').e(21, 3, 4, 2, '#eef1f4').e(7, 23, 2, 2, '#2b2f3d').e(26, 23, 2, 2, '#2b2f3d'); return p.ol(); },
+  stop() { const p = new Pix(78, 50); p.rr(2, 3, 74, 7, '#1fa3a8').r(5, 10, 3, 37, '#5a5f70').r(70, 10, 3, 37, '#5a5f70').r(9, 13, 60, 20, '#8fb3cf').r(11, 15, 20, 7, '#cfe4f2').r(37, 13, 2, 20, '#5a5f70').r(12, 36, 50, 3, '#d99a1c').r(15, 39, 3, 7, '#5a5f70').r(56, 39, 3, 7, '#5a5f70'); word(p, 29, 4, 'DURAK', '#fff'); return p.ol(); },
+  car: () => car('#eef1f4', '#b9bdc8'),
+  car2: () => car('#b03a3a', '#7d2530'),
+  minibus() { const p = new Pix(76, 48), Y = '#5fb0dc', D = '#3a7fa8'; p.rr(3, 4, 70, 35, Y).r(4, 30, 68, 7, D).r(4, 26, 68, 2, '#fff'); for (const x of [8, 22, 48]) p.r(x, 10, 11, 12, '#39506b').r(x + 1, 11, 3, 5, '#a9c9e0'); p.r(35, 9, 11, 28, '#39506b').r(40, 9, 1, 28, Y).r(62, 10, 10, 13, '#39506b').r(18, 1, 34, 6, INK); word(p, 25, 1, 'MEYDAN', '#ffb03b'); p.r(70, 31, 3, 4, '#fff3b0').r(3, 31, 2, 4, '#d8283a'); for (const x of [17, 58]) p.e(x, 39, 6, 6, '#2b2f3d').e(x, 39, 2, 2, '#c2c8d2'); return p.ol(); },
+  sapling() { const p = new Pix(26, 42); p.r(12, 20, 2, 20, '#6b4436').r(17, 14, 2, 26, '#a8672f').r(13, 24, 5, 1, '#eef1f4').e(12, 12, 8, 8, '#578a5c').e(10, 9, 4, 4, '#79ab68').p('#2f5648', 14, 15, 17, 11, 9, 16); return p.ol(); },
   lamp() { const p = new Pix(22, 64); p.r(10, 16, 2, 44, '#3f3350').r(8, 58, 6, 4, '#3f3350').r(4, 16, 14, 2, '#3f3350'); for (const x of [2, 14]) p.rr(x, 8, 6, 9, '#ffd98a').r(x + 1, 9, 2, 5, '#fff6d8').r(x, 7, 6, 2, '#3f3350'); return p.ol(); },
   tree() { const p = new Pix(48, 62); p.r(21, 40, 6, 20, '#6b4436').r(21, 40, 2, 20, '#8a5a42'); p.e(24, 24, 20, 17, '#3f6b52').e(20, 18, 14, 11, '#578a5c').e(31, 25, 9, 7, '#4a7a57'); for (let i = 0; i < 22; i++) p.p(i % 2 ? '#79ab68' : '#2f5648', 9 + ((i * 17) % 30), 10 + ((i * 11) % 26)); return p.ol(); },
   cart() { const p = new Pix(46, 52); p.r(3, 4, 40, 3, '#fbf6ee'); for (let i = 0; i < 5; i++) p.r(3 + i * 8, 4, 4, 7, '#d8393f').r(7 + i * 8, 4, 4, 7, '#fbf6ee'); p.r(5, 10, 2, 16, '#7c4620').r(39, 10, 2, 16, '#7c4620').rr(3, 26, 40, 16, '#d8393f').r(3, 37, 40, 4, '#a32536').r(7, 17, 32, 9, '#ffe3a6').r(14, 30, 18, 6, '#ffd98a'); for (const x of [8, 17, 26]) miniSimit(p, x + 2, 22); for (const x of [13, 22]) miniSimit(p, x + 2, 18); p.e(12, 45, 5, 5, '#5b4a66').e(34, 45, 5, 5, '#5b4a66').e(12, 45, 2, 2, '#c2b6cc').e(34, 45, 2, 2, '#c2b6cc'); return p.ol(); },
@@ -297,5 +350,5 @@ export const actor = (name, frame, left, flash, atk) => memo(`${name}${frame}${l
 });
 export const icon = (k, flash) => memo('i' + k + (flash ? 'F' : ''), () => ICON[k]().cv(flash));
 export const prop = k => memo('p' + k, () => PROPS[k]().cv());
-export const tramSprite = left => memo('tram' + left, () => { const c = tram().cv(); return left ? flip(c) : c; });
+export const tramSprite = (left, map) => memo('tram' + left + map, () => { const c = (map === 'esenyurt' ? metrobus(left) : tram()).cv(); return left ? flip(c) : c; });
 export const PROP_NAMES = Object.keys(PROPS), ICON_NAMES = Object.keys(ICON);

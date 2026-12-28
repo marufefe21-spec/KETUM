@@ -11,6 +11,11 @@ export const DIFFS = {
   kabus: { name: 'Kâbus', hp: 2.2, dmg: 1.8, spawn: 1.4, gold: 2.2 },
 };
 
+export const MAPS = {
+  taksim: { name: 'Taksim', text: 'Meydan, İstiklal ve raydan çıkmayan tramvay.', ride: 'Tramvay' },
+  esenyurt: { name: 'Esenyurt', text: 'Bitmeyen inşaatlar, satılık daireler ve metrobüs yolu.', ride: 'Metrobüs' },
+};
+
 export const CHARS = {
   simitci: { name: 'Simitçi', w: 'simit', hp: 100, text: 'Simitler etrafında döner, yaklaşana çarpar.' },
   balikci: { name: 'Balıkçı', w: 'balik', hp: 95, text: 'En yakındaki düşmana uzaktan balık fırlatır.' },
@@ -54,11 +59,11 @@ export const K = { pigeon: 1, tourist: 2, flyer: 3, boss: 4, burger: 5, selfie: 
 export const isBoss = k => k >= K.boss && k <= K.ghost;
 // Sonuncusu turu bitirir.
 export const BOSSES = [
-  { at: 180, k: K.burger, name: 'Dev Islak Hamburger' },
-  { at: 300, k: K.boss, name: 'Dev Martı' },
-  { at: 480, k: K.selfie, name: 'Selfie Kraliçesi' },
-  { at: 660, k: K.ice, name: 'Dondurmacı Usta' },
-  { at: 900, k: K.ghost, name: 'Hortlak Tramvay' },
+  { at: 180, k: K.burger },
+  { at: 300, k: K.boss },
+  { at: 480, k: K.selfie },
+  { at: 660, k: K.ice },
+  { at: 900, k: K.ghost },
 ];
 const FOES = {
   [K.pigeon]: { hp: 6, sp: 56, dmg: 5, r: 6, xp: 1 },
@@ -81,6 +86,25 @@ const FOES = {
 // Kim ne zaman gelmeye başlar (sn) ve ne sıklıkta. Kediler sürü halinde gelir.
 const SPAWNS = [[K.pigeon, 0, 10], [K.tourist, 30, 7], [K.thief, 50, 1.4], [K.flyer, 75, 5], [K.cat, 90, 0.7], [K.luggage, 300, 2.2], [K.scooter, 320, 1.8], [K.balloon, 480, 2], [K.busker, 500, 0.8]];
 const WAVES = [[K.pigeon, 26], [K.tourist, 20], [K.flyer, 22], [K.pigeon, 40], [K.tourist, 30], [K.cat, 24], [K.luggage, 16], [K.flyer, 34], [K.balloon, 18], [K.scooter, 12], [K.tourist, 44], [K.cat, 40], [K.luggage, 26], [K.flyer, 46]];
+
+// Düşman kitabı: görünce açılan sayfalar.
+export const BOOK = {
+  [K.pigeon]: { name: 'Güvercin', text: 'Tek başına zayıftır ama hiç tek gelmez.' },
+  [K.tourist]: { name: 'Turist', text: 'Yavaş yürür, kafile olunca yolu kapatır.' },
+  [K.flyer]: { name: 'Broşürcü', text: 'Hızlı koşar, broşür vermeden bırakmaz.' },
+  [K.thief]: { name: 'Martı', text: 'Yerdeki boncuğu kapıp kaçar. Vurursan geri düşürür.' },
+  [K.cat]: { name: 'Sokak kedisi', text: 'Sürüyle ve çok hızlı gelir. Tek vuruşta küsüp gider.' },
+  [K.luggage]: { name: 'Valizli turist', text: 'Valizi önden gelen vuruşu keser. Arkasına dolan.' },
+  [K.scooter]: { name: 'Scooterlı', text: 'Ünlem çıkınca dümdüz üstüne sürer. Yana kaç, sersemler.' },
+  [K.balloon]: { name: 'Baloncu', text: 'Yenilince balonları patlar, çevresindekileri savurur.' },
+  [K.busker]: { name: 'Sokak müzisyeni', text: 'Şarkısı yakınındaki düşmanları hızlandırır. Önce onu sustur.' },
+  [K.slider]: { name: 'Mini hamburger', text: 'Dev Islak Hamburger yenilince etrafa saçılır.' },
+  [K.burger]: { name: 'Dev Islak Hamburger', text: 'Zıplayıp düştüğü yeri ezer. Bıraktığı sosta kayarsın.' },
+  [K.boss]: { name: 'Dev Martı', text: 'Titreyince üstüne dalar. Çığlık atınca güvercin çağırır.' },
+  [K.selfie]: { name: 'Selfie Kraliçesi', text: 'Flaşı patlarken ona bakan donar. Ünlem çıkınca sırtını dön.' },
+  [K.ice]: { name: 'Dondurmacı Usta', text: 'Uzun kepçesiyle seni yanına çeker. Ünlem çıkınca yana kaç.' },
+  [K.ghost]: { name: 'Hortlak Tramvay', text: 'Üstüne sürer, yolcu indirir. Canı yarıya inince hızlanır.' },
+};
 
 const lv = (arr, l) => arr[l - 1];
 export const simitRadius = p => (34 + 4 * p.w.simit) * (p.fu & 4 ? 1.3 : 1);
@@ -124,7 +148,8 @@ export function move(p, dx, dy, dt, v) {
 }
 
 export class Sim {
-  constructor(roster, seed = Math.random() * 1e9, diff = 'normal') {
+  constructor(roster, seed = Math.random() * 1e9, diff = 'normal', map = 'taksim') {
+    this.map = map;
     this.diff = diff; this.D = DIFFS[diff]; this.gold = 0; this.bossN = 0; this.beaten = []; this.sauces = [];
     this.rnd = rng(seed | 0);
     this.t = 0; this.phase = 'play'; this.won = false;

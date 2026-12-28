@@ -1,11 +1,13 @@
 import { actor, icon, die, prop, tramSprite, PEOPLE, INK } from './sprites.js';
 import { K, isBoss, TILE, simitRadius, simitAngle, donerAngle } from './sim.js';
 
-const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss', [K.burger]: 'burger', [K.selfie]: 'selfie', [K.ice]: 'ice', [K.ghost]: 'ghost', [K.slider]: 'slider', [K.thief]: 'thief', [K.luggage]: 'luggage', [K.cat]: 'cat', [K.scooter]: 'scooter', [K.balloon]: 'balloon', [K.busker]: 'busker' };
+export const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss', [K.burger]: 'burger', [K.selfie]: 'selfie', [K.ice]: 'ice', [K.ghost]: 'ghost', [K.slider]: 'slider', [K.thief]: 'thief', [K.luggage]: 'luggage', [K.cat]: 'cat', [K.scooter]: 'scooter', [K.balloon]: 'balloon', [K.busker]: 'busker' };
 const TALL = { [K.pigeon]: 6, [K.slider]: 8, [K.thief]: 18, [K.cat]: 8, [K.boss]: 26, [K.burger]: 28, [K.selfie]: 42, [K.ice]: 42, [K.ghost]: 30 }; // vuruş yazısının yüksekliği
 const ITEM = { [K.gem]: 'gem', [K.gem2]: 'gem2', [K.tea]: 'cay', [K.guano]: 'guano', [K.fish]: 'balik', [K.mine]: 'midye', [K.coin]: 'coin', [K.chest]: 'chest' };
 const PROPS = [['monument', 430, 175], ['tree', 70, 108], ['tree', 138, 84], ['tree', 205, 126], ['bench', 122, 168], ['bench', 545, 205], ['metro', 575, 110], ['cart', 335, 400], ['kiosk', 215, 445],
   ['lamp', 30, 262], ['lamp', 262, 262], ['lamp', 500, 262], ['lamp', 120, 385], ['lamp', 440, 385], ['tree', 590, 440], ['tree', 40, 470]];
+const ESENYURT = [['tower', 70, 205], ['tower', 170, 190], ['skeleton', 566, 200], ['sale', 470, 222], ['emlak', 292, 200], ['pole', 250, 228], ['pole', 520, 408], ['bin', 236, 218],
+  ['stop', 300, 390], ['car', 64, 432], ['car2', 146, 432], ['car', 228, 474], ['minibus', 590, 474], ['emlak', 470, 470], ['sapling', 20, 392], ['sapling', 262, 392]];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const rnd = (a, b) => a + Math.random() * (b - a);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -47,6 +49,45 @@ function makeGround() {
   }
   return c;
 }
+
+function esenyurtGround() {
+  const c = canvas(TILE.w, TILE.h), g = c.getContext('2d'), box = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // kilit taşı
+  box('#646979', 0, 0, TILE.w, TILE.h);
+  for (let y = 0; y < TILE.h; y += 8) for (let x = 0; x < TILE.w; x += 16) {
+    const o = (y / 8) % 2 * 8, q = (x + o) % TILE.w; const col = ['#727787', '#6e7383', '#767b8b', '#7f6d72'][r() < 0.1 ? 3 : (r() * 3) | 0];
+    box(col, q, y + 1, 7, 6); box(col, q + 7, y, 6, 5); if (r() < 0.02) box('#5f8060', q + 2, y + 5, 5, 2);
+  }
+  const asphalt = (x, y, w, h) => { box('#a7abb6', x - 3, y - 3, w + 6, h + 6); box('#4b4f5e', x, y, w, h); for (let i = 0; i < w * h / 90; i++) box(i % 2 ? '#535767' : '#454957', x + r() * (w - 2), y + r() * (h - 1), 2, 1); };
+  // inşaat arsası
+  box('#7a6656', 500, 40, 134, 168); for (let i = 0; i < 380; i++) box(['#87715f', '#6d5a4c', '#94806c'][i % 3], 501 + r() * 128, 41 + r() * 164, i % 5 ? 3 : 5, 2);
+  for (let x = 500; x < 634; x += 10) box(x % 20 ? '#e9e4d8' : '#d8703a', x, 38, 10, 4);
+  // ara sokak ve otopark
+  asphalt(344, 0, 76, TILE.h); for (let y = 4; y < TILE.h; y += 30) box('#c9ccd4', 380, y, 3, 14);
+  asphalt(14, 396, 262, 82); for (let x = 20; x < 280; x += 82) box('#d5d8de', x, 398, 2, 78);
+  // metrobüs yolu
+  const R = TILE.rail;
+  box('#a7abb6', 0, 247, TILE.w, 104); box('#454957', 0, 251, TILE.w, 96); for (let i = 0; i < 700; i++) box(i % 2 ? '#4d5161' : '#3f4350', r() * 638, 251 + r() * 95, 2, 1);
+  for (let x = 0; x < TILE.w; x += 40) { box('#d5d8de', x, 272, 20, 2); box('#d5d8de', x + 10, 336, 20, 2); }
+  box('#5a4a50', 0, R - 8, TILE.w, 38); box('#e8b93a', 0, R - 9, TILE.w, 2); box('#e8b93a', 0, R + 30, TILE.w, 2);
+  for (let i = 0; i < 260; i++) box('#645359', r() * 638, R - 6 + r() * 34, 2, 1);
+  for (const y of [226, 354]) for (let x = 350; x < 416; x += 12) box('#d5d8de', x, y, 7, 18); // yaya geçidi
+  // çukur ve su birikintisi
+  for (const [x, y, w] of [[372, 80, 15], [396, 420, 12], [160, 262, 14], [80, 226, 13]]) for (let j = -5; j <= 5; j++) { const q = Math.sqrt(1 - (j / 6) ** 2) * w; box('#33374a', x - q, y + j, q * 2, 1); if (Math.abs(j) < 4) box(j < -1 ? '#8fb3cf' : '#6489a8', x - q * 0.75, y + j, q * 1.5, 1); }
+  // sokak lambasının beyaz ışığı
+  for (const [n, x, y] of ESENYURT) if (n === 'pole') for (const [rad, a] of [[60, .06], [40, .08]]) for (let j = -rad; j <= rad; j += 2) { const w = Math.sqrt(rad * rad - j * j) & ~1; box(`rgba(214,232,255,${a})`, x - w, y - 4 + (j >> 1), w * 2, 1); }
+  return c;
+}
+const SCENE = { taksim: { ground: makeGround, props: PROPS }, esenyurt: { ground: esenyurtGround, props: ESENYURT } };
+const ground = map => memo('g' + map, SCENE[map].ground);
+// Harita seçme ekranındaki resim
+export const mapPic = map => {
+  const c = canvas(300, 170), g = c.getContext('2d'), [x0, y0] = map === 'taksim' ? [285, 78] : [40, 88];
+  g.drawImage(ground(map), -x0, -y0); g.drawImage(ground(map), TILE.w - x0, -y0);
+  for (const [im, x, y] of SCENE[map].props.map(([n, x, y]) => [prop(n), x - x0, y - y0]).sort((a, b) => a[2] - b[2])) g.drawImage(im, x - (im.width >> 1), y - im.height);
+  return c;
+};
 
 // Piksel piksel boyanan efekt kareleri
 function paint(size, fn) {
@@ -90,7 +131,7 @@ const digit = (d, col) => memo('#' + d + col, () => {
 export class Renderer {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d', { alpha: false });
-    this.ground = null; this.reset(); this.resize();
+    this.reset(); this.resize();
     addEventListener('resize', () => this.resize());
   }
   reset() { this.parts = []; this.nums = []; this.anims = []; this.shake = 0; this.cam = null; this.clock = 0; }
@@ -184,17 +225,17 @@ export class Renderer {
     this.shake = Math.max(0, this.shake - dt * 18);
     const cx = Math.round(this.cam.x - w / 2 + rnd(-1, 1) * this.shake), cy = Math.round(this.cam.y - 10 - h / 2 + rnd(-1, 1) * this.shake);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    this.ground ??= makeGround();
+    const base = ground(view.map), props = SCENE[view.map].props;
     const tx0 = Math.floor(cx / TILE.w), ty0 = Math.floor(cy / TILE.h), jobs = [];
     for (let ty = ty0; ty * TILE.h < cy + h + 90; ty++) for (let tx = tx0 - 1; tx * TILE.w < cx + w + 40; tx++) {
       const ox = tx * TILE.w - cx, oy = ty * TILE.h - cy;
-      g.drawImage(this.ground, ox, oy);
-      for (const [n, px, py] of PROPS) {
+      g.drawImage(base, ox, oy);
+      for (const [n, px, py] of props) {
         const im = prop(n), x = ox + px - (im.width >> 1), y = oy + py - im.height;
         if (x > w || x + im.width < 0 || y > h || y + im.height < 0) continue;
         const wx = px + tx * TILE.w, wy = py + ty * TILE.h;
-        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height || (n === 'tree' && Math.hypot(my.x - wx, my.y - wy + 30) < 100);
-        jobs.push([wy, () => { this.shadow(px + ox, py + oy - 1, im.width * 0.4); if (hides) g.globalAlpha = 0.45; g.drawImage(im, x, y); g.globalAlpha = 1; }]);
+        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height || (im.height > 60 && im.width > 40 && Math.abs(my.x - wx) < im.width / 2 + 50 && my.y < wy + 30 && my.y > wy - im.height - 40);
+        jobs.push([wy, () => { if (im.width > 50) { g.fillStyle = 'rgba(28,16,36,.32)'; g.fillRect(x + 1, y + im.height - 4, im.width - 2, 7); } else this.shadow(px + ox, py + oy - 1, im.width * 0.4); if (hides) g.globalAlpha = 0.45; g.drawImage(im, x, y); g.globalAlpha = 1; }]);
       }
     }
     const see = (o, m = 50) => o.x > cx - m && o.x < cx + w + m && o.y > cy - m && o.y < cy + h + m;
@@ -223,7 +264,7 @@ export class Renderer {
     }
     for (const p of view.players) if (!p.gone) jobs.push([p.y, () => this.player(p, Math.round(p.x - cx), Math.round(p.y - cy), t, me)]);
     if (T.st === 2) jobs.push([T.y + 24, () => {
-      const im = tramSprite(T.dir < 0), x = Math.round(T.x - cx - im.width / 2), y = Math.round(T.y + 26 - cy - im.height + Math.sin(this.clock * 40));
+      const im = tramSprite(T.dir < 0, view.map), x = Math.round(T.x - cx - im.width / 2), y = Math.round(T.y + 26 - cy - im.height + Math.sin(this.clock * 40));
       this.shadow(x + 60, y + im.height - 2, 58); g.drawImage(im, x, y);
       if (see(T, 90)) { this.jolt(1.5); this.burst(T.x - T.dir * 50, T.y + 20, 1, { col: ['#ffd23e', '#fff'], sp: 60, g: 120, life: 0.3, z: 2 }); }
     }]);
@@ -350,7 +391,7 @@ export class Renderer {
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.sky, 0, 0);
     if (calm.matches) return;
     for (let i = 0; i < 5; i++) { const x = ((t * (14 + i * 3) + i * 137) % (w + 80)) - 40, y = 26 + i * 17 + Math.sin(t + i) * 6; g.drawImage(actor('pigeon', (t * 10 + i | 0) % 4, false), Math.round(x), Math.round(y)); }
-    const c = t % 16, im = tramSprite(false); // arada bir tramvay geçer
+    const c = t % 16, im = tramSprite(false, 'taksim'); // arada bir tramvay geçer
     if (c < 8) g.drawImage(im, Math.round(-130 + (c / 8) * (w + 260)), sy - 62 + (t * 20 | 0) % 2);
   }
 }
