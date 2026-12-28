@@ -16,8 +16,9 @@ export const isOpen = (s, id) => s.all || !UNLOCKS[id] || UNLOCKS[id].ok(s);
 export const isSeen = (s, k) => s.all || s.seen.includes(k);
 
 export const UPGRADES = {
-  can: { name: 'Anne yemeği', icon: 'ayran', text: '+10 can', max: 5, cost: 40 },
-  guc: { name: 'Bilek gücü', icon: 'aci', text: '+%5 hasar', max: 5, cost: 40 },
+  yuva: { name: 'Silah yuvası', icon: 'bicak', text: 'Turda 1 silah daha taşırsın. Başta 3 yuvan var.', max: 3, cost: 80 },
+  can: { name: 'Anne yemeği', icon: 'ayran', text: '+15 can', max: 5, cost: 40 },
+  guc: { name: 'Bilek gücü', icon: 'aci', text: '+%10 hasar', max: 5, cost: 40 },
   hiz: { name: 'Kondisyon', icon: 'terlik', text: '+%4 hız', max: 5, cost: 40 },
   goz: { name: 'Keskin göz', icon: 'nazar', text: '+%15 toplama alanı', max: 5, cost: 30 },
   pazar: { name: 'Pazarlık', icon: 'coin', text: '+%10 altın', max: 5, cost: 30 },

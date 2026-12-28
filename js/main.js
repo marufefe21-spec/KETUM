@@ -1,4 +1,4 @@
-import { Sim, move, BOOK, MAPS, DIFFS, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, K, isBoss } from './sim.js';
+import { Sim, move, BOOK, MAPS, DIFFS, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, slotsOf, K, isBoss } from './sim.js';
 import { Renderer, KIND, mapPic } from './render.js';
 import { Host, Client, RemoteView, cleanCode, MAX_PLAYERS } from './net.js';
 import { actor, icon, PEOPLE } from './sprites.js';
@@ -22,7 +22,7 @@ let view = null, sim = null, me = 0, net = null, paused = false, ended = false;
 
 // --- menü ---
 const cast = CHAR_IDS.map(id => {
-  const cv = el('canvas', { width: 36, height: 44 }), b = el('button', { type: 'button', onclick: () => choose(id) }, cv, el('span', { textContent: CHARS[id].name }));
+  const cv = el('canvas', { width: 36, height: 44 }), b = el('button', { type: 'button', onclick: () => { choose(id); if (!isOpen(save, id)) shake(b); } }, cv, el('span', { textContent: CHARS[id].name }));
   b.setAttribute('aria-label', CHARS[id].name);
   b.setAttribute('role', 'radio'); $('cast').append(b); return { id, b, g: cv.getContext('2d') };
 });
@@ -38,10 +38,13 @@ function choose(id) {
   $('play').disabled = !open; if (!open) return;
   if (net instanceof Host) net.setChar(id); else if (net) net.send({ t: 'ch', ch: id });
 }
+// Kilitliye basınca sallanır.
+const shake = b => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) b.animate({ transform: ['translateX(-6px)', 'translateX(6px)', 'translateX(-4px)', 'translateX(4px)', 'none'] }, 260); };
+const wipe = () => { const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); };
 function drawDiff() {
   $('diff').replaceChildren(...Object.entries(DIFFS).map(([id, d]) => {
     const open = isOpen(save, id), b = el('button', { type: 'button', textContent: d.name, title: open ? '' : UNLOCKS[id].text, onclick: () => {
-      if (!open) { $('diff-msg').textContent = `${d.name} kilitli. ${UNLOCKS[id].text}`; return; }
+      if (!open) { shake(b); $('diff-msg').textContent = `${d.name} kilitli. ${UNLOCKS[id].text}`; return; }
       diff = id; store.set('diff', id); $('diff-msg').textContent = ''; if (net instanceof Host) net.setDiff(id); drawDiff();
     } });
     if (!open) b.prepend(pic(icon('kilit'), 1)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', id === diff); return b;
@@ -50,8 +53,8 @@ function drawDiff() {
 function drawShop() {
   $('purse').replaceChildren(pic(icon('coin'), 2), save.all ? 'Sınırsız' : String(save.gold));
   $('reset-up').textContent = 'Güçleri sıfırla'; $('reset-up').disabled = !Object.values(save.up).some(Boolean);
-  $('goods').replaceChildren(...Object.entries(UPGRADES).map(([k, u]) => {
-    const l = save.up[k], full = l >= u.max, b = el('button', { type: 'button', disabled: full || (!save.all && save.gold < price(save, k)), onclick: () => { if (buy(save, k)) { keep(); play('coin'); drawShop(); } } },
+  $('goods').replaceChildren(...Object.entries(UPGRADES).map(([k, u], i) => {
+    const l = save.up[k], full = l >= u.max, b = el('button', { type: 'button', disabled: full || (!save.all && save.gold < price(save, k)), onclick: () => { if (buy(save, k)) { keep(); play('coin'); drawShop(); $('goods').children[i].classList.add('bought'); $('goods').children[i].focus({ preventScroll: true }); } } },
       pic(icon(u.icon), 2), el('b', { textContent: u.name }), el('span', { textContent: u.text }), el('small', {}, ...Array.from({ length: u.max }, (_, i) => el('i', { className: i < l ? 'f' : '' }))), el('em', { textContent: full ? 'Tamam' : price(save, k) + ' altın' }));
     return b;
   }));
@@ -77,7 +80,7 @@ function pickMap(go) {
   $('map-msg').textContent = '';
   $('map-list').replaceChildren(...Object.entries(MAPS).map(([id, m]) => {
     const open = isOpen(save, id), b = el('button', { type: 'button', className: open ? '' : 'locked', onclick: () => {
-      if (!open) { $('map-msg').textContent = `${m.name} kilitli. ${UNLOCKS[id].text}`; return; }
+      if (!open) { shake(b); $('map-msg').textContent = `${m.name} kilitli. ${UNLOCKS[id].text}`; return; }
       map = id; $('maps').close(); go();
     } }, mapPic(id), el('b', { textContent: m.name }), el('span', { textContent: open ? m.text : UNLOCKS[id].text }));
     if (!open) b.querySelector('b').prepend(pic(icon('kilit'), 1.5)); return b;
@@ -166,7 +169,7 @@ function startSolo() { leaveRoom(); sim = view = new Sim([{ name: CHARS[ch].name
 function begin(m) {
   mode = m; paused = ended = settled = false; R.reset(); pending = []; keys.clear(); stick = null; gearKey = teamKey = '';
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  $('menu').hidden = true; $('hud').hidden = false; document.activeElement?.blur();
+  $('menu').hidden = true; $('hud').hidden = false; wipe(); document.activeElement?.blur();
   setTicker(m === 'host');
   banner(MAPS[view.map].name + (view.diff === 'normal' ? '' : ', ' + DIFFS[view.diff].name)); music('run');
 }
@@ -180,7 +183,7 @@ function toMenu() {
   if (view) bank(); choose(sel); drawDiff(); music('menu');
   mode = 'menu'; sim = view = null; setTicker(false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  $('menu').hidden = false; $('hud').hidden = true;
+  $('menu').hidden = false; $('hud').hidden = true; wipe();
 }
 function finish() {
   ended = true; const { earned, opened } = bank(); music(null); play(view.won ? 'win' : 'lose'); if ($('cards').open) $('cards').close(); if ($('paused').open) $('paused').close();
@@ -312,7 +315,8 @@ function hud() {
   const gk = JSON.stringify([p.w, p.p, p.fu]);
   if (gk !== gearKey) {
     gearKey = gk; const lit = new Set(FUSIONS.filter(f => p.fu & f.bit).flatMap(f => [f.a, f.b]));
-    $('gear').replaceChildren(...[...Object.entries(p.w), ...Object.entries(p.p)].map(([k, l]) => el('div', { title: ITEMS[k].name, className: lit.has(k) ? 'on' : '' }, pic(icon(k), 1.5), el('small', {}, ...Array.from({ length: MAX_LV }, (_, i) => el('i', { className: i < l ? 'f' : '' }))))));
+    $('gear').replaceChildren(...[...Object.entries(p.w), ...Object.entries(p.p)].map(([k, l]) => el('div', { title: ITEMS[k].name, className: lit.has(k) ? 'on' : '' }, pic(icon(k), 1.5), el('small', {}, ...Array.from({ length: MAX_LV }, (_, i) => el('i', { className: i < l ? 'f' : '' }))))),
+      ...Array.from({ length: Math.max(0, slotsOf(p) - Object.keys(p.w).length) }, () => el('div', { title: 'Boş silah yuvası', className: 'bos' })));
   }
   const tk = v.players.length > 1 ? JSON.stringify(v.players.map(o => [o.gone, o.down, Math.ceil((o.hp / o.max) * 20)])) : '';
   if (tk !== teamKey) {
