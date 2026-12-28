@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, move, K, BOSSES, BOOK, MAX_LV, CHAR_IDS, isBoss } from '../js/sim.js';
+import { encode, newStill, RemoteView } from '../js/net.js';
 import { blank, load, settle, buy, isOpen, resetUp } from '../js/meta.js';
 
 const DT = 1 / 60;
@@ -144,6 +145,28 @@ test('Esenyurt: keko atılır, silahlı sıkar, emlakçı yavaşlatır, kurye so
   [s, p] = fresh(); put(s, K.courier, 200, 30); let wet = 0; play(s, 8, () => { wet = Math.max(wet, s.sauces.length); }); assert.ok(wet >= 2);
   [s, p] = fresh(); put(s, K.dolmus, 220, 30); play(s, 8); assert.ok(s.foes.filter(f => f.k === K.passenger).length >= 4);
   [s, p] = fresh(); s.walls.push({ id: 1, k: K.wall, x: 60, y: p.y, end: 99, fl: 0 }); for (let i = 0; i < 120; i++) move(p, 1, 0, DT, s); assert.ok(p.x <= 37);
+});
+
+test('online: kayıp ve sırası bozuk pakette misafir doğru dünyayı görür', () => {
+  const s = new Sim([{ name: 'a', ch: 'simitci' }, { name: 'b', ch: 'balikci' }], 3), roster = s.players.map(p => ({ name: p.name, ch: p.ch, up: {} })), v = new RemoteView(roster, 1, 'normal', 'taksim', 7), still = newStill();
+  for (const p of s.players) p.hp = p.max = 1e9;
+  let now = 1000, n = 0, held = null, back = 0, was = 0, bytes = 0, worst = 0;
+  const wire = [];
+  for (let i = 0; i < 60 * 40; i++) {
+    if (s.phase === 'level') for (const p of s.players) if (!p.picked) s.pick(p.id, 0);
+    bot(s, s.players[0]); s.step(DT); s.fx.length = 0; now += 1000 / 60;
+    if (i % 4 === 0) {
+      const m = { r: 7, at: now, ...encode(s, 1, [], still) }; bytes = m.e.byteLength + m.add.byteLength; n++;
+      wire.push([m, new Map(s.lists.flat().map(e => [e.id, [e.x, e.y, e.k]]))]);
+      if (n % 11 === 5) continue; // kayboldu
+      if (n % 7 === 3) { held = m; continue; } // sonrakinin arkasından gelir
+      v.apply(m, now + 40); if (held) { v.apply(held, now + 40); held = null; }
+    }
+    v.advance(DT, now + 40); if (v.t < was - 1e-9) back++; was = v.t;
+    if (v.cur && i > 60) { const [, real] = wire.find(([m]) => m === v.cur.m); for (const [id, e] of v.cur.ents) { const q = real.get(id); if (!q || q[2] !== e.k) { worst = 1e9; continue; } worst = Math.max(worst, Math.hypot(q[0] - e.x, q[1] - e.y)); } }
+  }
+  assert.equal(back, 0); assert.ok(worst < 1, 'sapma ' + worst); assert.ok(bytes > 0 && v.ents.size > 5);
+  const q = v.queue.length; v.apply({ ...v.cur.m, at: now + 999, r: 6 }, now); assert.equal(v.queue.length, q); // önceki turun paketi
 });
 
 test('dükkân: sıfırlama yalnız harcananı geri verir, denemede altın bitmez', () => {
