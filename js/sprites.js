@@ -98,10 +98,30 @@ export const PEOPLE = {
       p.l(x + 2, t, x - 1, t + 7, '#aeb8c6').l(x + 2, t, x + 6, t + 7, '#aeb8c6').r(x - 2, t + 8, 10, 1, '#e6edf4').r(x - 2, t + 9, 10, 1, '#8794a8');
       for (const i of [0, 4]) p.r(x - 1 + i, t + 4, 3, 4, '#d8402a').r(x - 1 + i, t + 4, 3, 1, '#ffd9c2');
     } },
+  midyeci: { color: '#5fd3c4', shirt: '#3f8fa0', shirtD: '#2a6a7d', pants: '#4a3a52', shoe: '#e9e2d8',
+    body(p, b) { for (const y of [28, 31, 34]) p.r(10, y - b, 15, 1, '#fbf6ee'); p.r(8, 27 - b, 2, 3, '#d8393f'); },
+    head(p, b) { p.r(17, 23 - b, 7, 1, '#fff').r(18, 24 - b, 5, 1, '#9b4b44'); p.e(17.5, 13 - b, 8.5, 4, '#d8393f').r(9, 14 - b, 17, 2, '#a32536').r(5, 14 - b, 4, 3, '#d8393f').r(4, 16 - b, 3, 4, '#a32536'); for (const x of [12, 17, 22]) p.r(x, 11 - b, 2, 2, '#fff'); },
+    held(p, x, y, atk) { if (atk) return p.e(x + 1, y + 1, 2.5, 2, '#ffe14d'); p.e(x, y - 1, 8, 3, '#c2cbd6').r(x - 7, y, 15, 1, '#8794a8'); for (const i of [-5, -1, 3]) p.e(x + i + 1, y - 3, 2, 1.6, '#2b2f4d').p('#8f9bd0', x + i, y - 4).r(x + i, y - 3, 2, 1, '#ffb03b'); } },
+  darbukaci: { color: '#c79bff', shirt: '#6b3fa0', shirtD: '#4b2b78', pants: '#24152b', shoe: '#8a5a42',
+    body(p, b) { p.r(16, 27 - b, 4, 4, '#f0b48a').r(17, 30 - b, 2, 1, '#ffd23e').r(10, 35 - b, 15, 1, '#ffd23e'); },
+    head(p, b) { p.e(16, 13 - b, 9, 5, '#24152b').r(7, 13 - b, 4, 9, '#24152b').r(9, 10 - b, 9, 1, '#5a3a72').r(24, 14 - b, 2, 3, '#24152b'); p.r(17, 17 - b, 4, 4, '#ff7fb0').r(22, 17 - b, 4, 4, '#ff7fb0').r(20, 18 - b, 3, 1, '#ff7fb0').p('#fff', 18, 18 - b, 23, 18 - b); stache(p, b, '#24152b'); },
+    held(p, x, y, atk) { const d = atk ? -2 : 0; p.r(x - 4, y - 8 + d, 10, 3, '#fbf0dc').r(x - 4, y - 5 + d, 10, 4, '#e0913a').r(x - 2, y - 1 + d, 6, 4, '#b9641f').r(x - 3, y + 3 + d, 8, 2, '#e0913a').p('#ffe9b0', x - 2, y - 4 + d, x + 1, y - 4 + d, x + 4, y - 4 + d); } },
   tourist: { color: '#9fb', shirt: '#7fae8e', shirtD: '#57806f', pants: '#b39a76', shoe: '#e9e2d8', skin: '#e8a08c', skinD: '#bd6f68',
     body(p, b) { for (const [x, y] of [[13, 29], [18, 28], [22, 31], [15, 33], [20, 34]]) p.r(x, y - b, 2, 2, '#e8c867'); p.r(5, 27 - b, 5, 9, '#8d5b56').r(5, 27 - b, 5, 2, '#a8746a').r(16, 30 - b, 6, 4, '#3a3446').r(18, 31 - b, 2, 2, '#8fb7cf'); },
     head(p, b) { p.r(17, 18 - b, 4, 3, '#3a3446').r(22, 18 - b, 4, 3, '#3a3446').r(20, 18 - b, 3, 1, '#3a3446').p('#cfe6ef', 18, 18 - b, 23, 18 - b).r(19, 23 - b, 5, 2, '#fff'); p.e(17.5, 12 - b, 7, 4, '#d9c08c').r(7, 14 - b, 22, 2, '#d9c08c').r(7, 15 - b, 22, 1, '#a88c5e').r(11, 13 - b, 14, 1, '#8d5b56'); },
     held(p, x, y, atk) { p.l(x, y, x + 5, y - 15, '#c9c3cf').r(x + 3, y - 21, 5, 7, '#2f2a3c').r(x + 4, y - 20, 3, 5, '#a9dbe8'); } },
+  luggage: { color: '#fb9', shirt: '#c9b27a', shirtD: '#9a8454', pants: '#5a6a86', shoe: '#e9e2d8', skin: '#f0b9a0', skinD: '#c98873',
+    head(p, b) { p.r(18, 17 - b, 3, 1, INK).r(23, 17 - b, 3, 1, INK).r(19, 24 - b, 5, 1, '#9b4b44'); p.e(17, 13 - b, 9, 4, '#e8e2d2').r(9, 14 - b, 18, 2, '#e8e2d2').r(9, 15 - b, 18, 1, '#7fae8e').r(9, 16 - b, 3, 5, '#c98a4a'); },
+    held(p) { p.r(28, 18, 2, 8, '#8794a8').r(24, 18, 6, 2, '#8794a8').rr(23, 24, 12, 16, '#b0506a').r(23, 28, 12, 1, '#7c3049').r(23, 35, 12, 1, '#7c3049').r(25, 30, 4, 3, '#e8d36a').r(31, 25, 2, 2, '#6fb6dc').r(24, 40, 3, 2, INK).r(31, 40, 3, 2, INK); } },
+  scooter: { color: '#fb9', shirt: '#4a8f6a', shirtD: '#336a50', pants: '#3a3f5c', shoe: '#e9e2d8', skin: '#dfa483', skinD: '#b0735e',
+    head(p, b) { p.e(17, 13 - b, 9.5, 6, '#e8763a').r(8, 14 - b, 18, 3, '#e8763a').r(8, 16 - b, 18, 1, '#a84a1f').r(12, 9 - b, 6, 1, '#ffb07a').r(17, 18 - b, 9, 3, '#2f2a3c').r(18, 18 - b, 3, 1, '#a9dbe8'); },
+    held(p) { p.r(8, 41, 20, 2, '#3f3a52').r(28, 25, 2, 17, '#c2cbd6').r(25, 24, 7, 2, '#3f3a52').e(8, 42, 1.8, 1.8, '#8794a8').e(29, 42, 1.8, 1.8, '#8794a8').p('#ffe14d', 30, 27, 30, 28); } },
+  balloon: { color: '#fb9', shirt: '#8a86b8', shirtD: '#625e90', pants: '#6a5a4a', shoe: '#3a2f45', skin: '#e2ac8a', skinD: '#b97f62',
+    head(p, b) { stache(p, b, '#8a7a72'); p.r(10, 12 - b, 15, 3, '#5a5470').r(12, 9 - b, 11, 4, '#5a5470').r(12, 12 - b, 11, 1, '#e8a51c'); },
+    held(p, x, y) { p.l(x, y, 28, 12, '#d8d0d6').l(x, y, 23, 8, '#d8d0d6').l(x, y, 32, 14, '#d8d0d6'); for (const [a, c, d, h] of [[21, 5, '#d8505a', '#ffb3bb'], [28, 4, '#e8c04a', '#fff3b0'], [32, 11, '#5fa8d8', '#d6edf4'], [26, 11, '#7fbf6a', '#d8f5c2']]) p.e(a, c, 3.4, 4, d).p(h, a - 1, c - 2); } },
+  busker: { color: '#fb9', shirt: '#7a5a4a', shirtD: '#573d33', pants: '#4a5a7a', shoe: '#2f2a3c', skin: '#e8b08c', skinD: '#bd7f62',
+    head(p, b) { p.e(16, 14 - b, 9, 5, '#a8643a').r(7, 14 - b, 5, 12, '#a8643a').r(18, 23 - b, 6, 3, '#a8643a').r(20, 24 - b, 3, 1, '#7a2f2f').r(8, 13 - b, 18, 2, '#d8505a'); },
+    held(p) { p.l(20, 31, 33, 22, '#6b4436', 2).r(31, 20, 4, 4, '#3a2620').e(17, 33, 6, 4.6, '#d98f3f').e(15, 34, 2, 2, '#4a2a1a').l(14, 33, 30, 23, '#fff3c2').r(18, 30, 3, 3, '#e8b08c'); } },
   flyer: { color: '#fb9', shirt: '#a7708f', shirtD: '#7b4c70', pants: '#4c4763', shoe: '#d8d0d6', skin: '#dfa483', skinD: '#b0735e',
     body(p, b) { p.r(13, 28 - b, 10, 6, '#e8d36a').r(14, 30 - b, 8, 1, '#7b4c70').r(14, 32 - b, 6, 1, '#7b4c70'); },
     head(p, b) { p.r(19, 23 - b, 5, 2, '#7d2f3c').r(19, 23 - b, 5, 1, '#fff'); p.e(17.5, 13 - b, 8.5, 4, '#e8d36a').r(9, 14 - b, 17, 2, '#e8d36a').r(22, 15 - b, 8, 2, '#b89c3a').r(9, 16 - b, 3, 4, '#4a2f3c'); },
@@ -146,14 +166,81 @@ function boss(f, mode) {
   return p.ol();
 }
 
-function tram() {
-  const p = new Pix(120, 62), R = '#c92f35', D = '#8f1f33', C = '#f6e6c4', G = '#ffd98a';
+function burger(f, small, mode) {
+  const z = small ? 0.36 : 1, W = Math.round(66 * z) + 4, H = Math.round(56 * z) + 4, p = new Pix(W, H), c = W / 2 - 0.5, u = v => Math.round(v * z) + 2, q = f % 2 && !small ? 2 : 0;
+  p.e(c, u(17 + q), 30 * z, 17 * z, '#d9822f').r(0, u(20 + q), W, H, null);
+  p.e(c - 4 * z, u(10 + q), 18 * z, 7 * z, '#f0a552');
+  p.r(u(3), u(20 + q), Math.round(60 * z), Math.round(5 * z) + 1, '#c2331f').r(u(1), u(25), Math.round(64 * z), Math.round(9 * z), '#5b2b20').r(u(5), u(34), Math.round(56 * z), Math.round(5 * z) + 1, '#c2331f').rr(u(5), u(38), Math.round(56 * z), Math.round(11 * z), '#d9822f');
+  if (small) return p.r(u(18), u(22), 3, 2, '#fff').r(u(38), u(22), 3, 2, '#fff').p(INK, u(22), u(24), u(42), u(24)).ol();
+  for (const x of [6, 17, 30, 44, 55]) p.r(x + 2, 24 + q, 4, 5 + (x % 5) * 2, '#c2331f').r(x + 2, 24 + q, 1, 5, '#ff7a52');
+  for (const [x, y] of [[20, 8], [30, 5], [40, 8], [48, 13], [14, 14]]) p.r(x, y + q, 3, 1, '#ffe9b0');
+  for (const x of [21, 40]) p.e(x + 1, 20 + q, 5, 5, '#fff').r(x + 1, 19 + q, 4, 4, INK); p.l(14, 12 + q, 27, 16 + q, INK, 2).l(51, 12 + q, 39, 16 + q, INK, 2);
+  p.r(20, 29, 28, 5, INK); for (let i = 0; i < 6; i++) p.r(22 + i * 4, 29, 2, 2, '#fff');
+  if (mode !== 'jump') p.r(16, 51, 9, 5, '#d9822f').r(43, 51, 9, 5, '#d9822f');
+  return p.ol();
+}
+// Boss insanlar: normalin iki katı boyda, aynı piksel boyutunda
+function bigPerson(o, f, atk) {
+  const p = new Pix(84, 92), b = f % 2 ? 2 : 0, K = o.skin, KD = o.skinD;
+  p.r(30, 76, 8, 9 - b, o.pants).r(46, 74, 8, 9 + b, o.pants).r(29, 84 - b, 12, 4, o.shoe).r(45, 84, 12, 4, o.shoe);
+  if (o.skirt) p.r(26, 60 - b, 32, 16, o.shirt).r(24, 68 - b, 36, 9, o.shirt).r(24, 74 - b, 36, 3, o.shirtD);
+  p.rr(28, 50 - b, 28, 26, o.shirt).r(28, 52 - b, 6, 22, o.shirtD).r(22, 52 - b, 7, 14, o.shirtD).r(22, 65 - b, 7, 5, KD);
+  o.body?.(p, b);
+  p.e(42, 36 - b, 17, 15, K).r(25, 33 - b, 4, 11, KD).r(29, 47 - b, 22, 3, KD).e(26, 38 - b, 3, 4, K);
+  p.r(43, 33 - b, 4, 6, INK).r(53, 33 - b, 4, 6, INK).r(43, 33 - b, 2, 2, '#fff').r(53, 33 - b, 2, 2, '#fff').r(38, 41 - b, 4, 2, '#e98a78').r(57, 41 - b, 2, 2, '#e98a78');
+  o.head(p, b, atk);
+  if (atk) p.r(54, 48 - b, 14, 6, o.shirt).r(66, 47 - b, 5, 6, K); else p.r(54, 53 - b, 6, 11, o.shirt).r(54, 62 - b, 6, 5, K);
+  o.held(p, atk ? 69 : 58, (atk ? 50 : 63) - b, atk);
+  return p.ol();
+}
+const BIG = {
+  selfie: { shirt: '#ff5f9e', shirtD: '#c23a78', pants: '#f0b48a', shoe: '#ffd23e', skin: '#f3b28e', skinD: '#cf8762', skirt: true,
+    body(p, b) { for (const [x, y] of [[36, 56], [46, 60], [38, 67], [50, 70], [30, 71]]) p.e(x, y - b, 2, 2, '#fff'); p.r(36, 50 - b, 14, 3, '#ffd23e'); },
+    head(p, b) { p.e(35, 24 - b, 15, 10, '#ffd97a').r(20, 24 - b, 10, 32, '#ffd97a').r(20, 46 - b, 10, 10, '#d9a23a').r(26, 18 - b, 14, 2, '#fff0b8'); p.r(41, 31 - b, 8, 8, '#7a2fa0').r(52, 31 - b, 7, 8, '#7a2fa0').r(48, 33 - b, 5, 2, '#7a2fa0').r(42, 32 - b, 2, 3, '#e6c2ff').r(53, 32 - b, 2, 3, '#e6c2ff'); p.r(46, 43 - b, 8, 3, '#d8283a').r(48, 43 - b, 5, 1, '#fff'); for (const x of [28, 36, 44]) p.r(x, 8 - b, 4, 7, '#ffd23e').p('#ff5f9e', x + 1, 10 - b); p.r(27, 14 - b, 22, 4, '#ffd23e'); },
+    held(p, x, y, atk) { const h = atk ? 24 : 34; p.l(x, y, x + 6, y - h, '#e6edf4', 2).r(x + 1, y - h - 13, 11, 15, '#2f2a3c').r(x + 3, y - h - 11, 7, 10, atk ? '#ffffff' : '#a9dbe8'); } },
+  ice: { shirt: '#c92f35', shirtD: '#8f1f33', pants: '#24152b', shoe: '#7c4620', skin: '#e2a27c', skinD: '#b87755',
+    body(p, b) { p.r(38, 50 - b, 9, 26, '#fbf0dc').r(32, 50 - b, 6, 25, '#e8a51c').r(47, 50 - b, 6, 25, '#e8a51c'); for (const y of [54, 60, 66, 72]) p.r(34, y - b, 2, 2, '#8f1f33').r(49, y - b, 2, 2, '#8f1f33'); },
+    head(p, b) { p.r(28, 10 - b, 26, 15, '#c92f35').r(28, 10 - b, 6, 15, '#8f1f33').r(26, 22 - b, 32, 4, '#e8a51c').r(30, 7 - b, 22, 3, '#c92f35').l(30, 8 - b, 21, 20 - b, INK, 2).r(19, 20 - b, 5, 9, INK); p.r(41, 41 - b, 19, 4, INK).r(38, 38 - b, 4, 4, INK).r(59, 38 - b, 4, 4, INK).r(42, 29 - b, 6, 2, INK).r(52, 29 - b, 6, 2, INK); },
+    held(p, x, y, atk) { if (atk) return p.r(x, y - 1, 6, 3, '#c2cbd6'); p.l(x, y + 6, x + 8, y - 40, '#c2cbd6', 3).e(x + 9, y - 45, 7, 7, '#ff9fc4').e(x + 7, y - 48, 3, 3, '#ffd6e6').r(x + 4, y - 40, 11, 3, '#e6edf4'); } },
+};
+function thief(f) { // düşman martı: gri, öfkeli, kırmızı gözlü
+  const p = new Pix(32, 26), y = f % 2 ? 1 : 0;
+  p.e(13, 15 + y, 8, 4.6, '#c2c6d2').r(6, 18 + y, 14, 2, '#969bb0').r(2, 14 + y, 5, 3, '#35304a').e(22, 10 + y, 4, 4, '#d6d9e2').r(26, 10 + y, 5, 2, '#d8792a').r(29, 12 + y, 2, 2, '#d8792a').r(23, 9 + y, 2, 2, '#d8283a').l(21, 6 + y, 25, 8 + y, INK);
+  if (f % 2) p.r(8, 14, 10, 5, '#8b90a6').r(6, 18, 6, 3, '#35304a'); else p.r(9, 4, 6, 11, '#8b90a6').r(7, 1, 5, 5, '#35304a');
+  return p.r(12, 21, 1, 2, '#d8792a').r(16, 21, 1, 2, '#d8792a').ol();
+}
+function cat(f) {
+  const p = new Pix(28, 22), O = '#c98a5a', D = '#96603a', s = [0, 2, 0, -2][f];
+  p.e(11, 12, 7.5, 4, O).r(6, 9, 2, 6, D).r(10, 8, 2, 6, D).r(14, 9, 2, 5, D); p.l(4, 11, 1, 4 + (f % 2), O, 2);
+  p.r(5 - s, 15, 2, 5, D).r(9 + s, 15, 2, 5, O).r(13 - s, 15, 2, 5, D).r(16 + s, 15, 2, 5, O);
+  p.e(20, 9, 4.6, 4, O).r(16, 3, 3, 4, O).r(22, 3, 3, 4, O).p('#e8a0a0', 17, 4, 23, 4).r(19, 8, 2, 2, '#b8e06a').r(23, 8, 2, 2, '#b8e06a').p(INK, 20, 8, 24, 8).p('#e8a0a0', 22, 11);
+  return p.ol();
+}
+function gull(f) {
+  const p = new Pix(24, 20), y = f % 2 ? 1 : 0;
+  p.e(10, 11 + y, 6, 3.6, '#fdfdfb').r(5, 13 + y, 10, 2, '#ccd5e2').e(16, 8 + y, 3, 3, '#fdfdfb').r(19, 8 + y, 3, 2, '#ff9d2e').p(INK, 17, 7 + y).r(12, 11 + y, 4, 2, '#2350b8').p('#fff', 14, 11 + y).r(2, 10 + y, 3, 2, '#35304a');
+  if (f % 2) p.r(6, 10, 7, 4, '#c5cddb').r(5, 13, 4, 2, '#35304a'); else p.r(7, 3, 4, 8, '#c5cddb').r(6, 1, 3, 4, '#35304a');
+  return p.ol();
+}
+export const die = (v, flash) => memo('die' + v + (flash ? 'F' : ''), () => {
+  const p = new Pix(15, 15).rr(1, 1, 13, 13, '#fbf6ee').r(2, 12, 11, 1, '#cfc3c6'), at = { 1: [[6, 6]], 2: [[3, 3], [9, 9]], 3: [[3, 3], [6, 6], [9, 9]], 4: [[3, 3], [9, 3], [3, 9], [9, 9]], 5: [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]], 6: [[3, 3], [9, 3], [3, 6], [9, 6], [3, 9], [9, 9]] }[v] || [];
+  for (const [x, y] of at) p.r(x, y, 2, 2, v === 1 || v === 6 ? '#d8283a' : INK);
+  return p.ol().cv(flash);
+});
+
+function tram(ghost) {
+  const p = new Pix(120, 62), [R, D, C, G] = ghost ? ['#3f7f86', '#24505f', '#b8f0d8', '#8dffcf'] : ['#c92f35', '#8f1f33', '#f6e6c4', '#ffd98a'];
   p.r(56, 0, 2, 8, '#4a3a52').r(44, 0, 26, 2, '#4a3a52');
   p.rr(8, 8, 104, 6, C).r(12, 13, 96, 2, '#cbb08a').rr(4, 15, 112, 34, R).r(4, 41, 112, 7, D).r(4, 34, 112, 2, C);
   for (let i = 0; i < 7; i++) p.rr(10 + i * 15, 18, 11, 14, G).r(11 + i * 15, 26, 9, 5, '#e8a85c').r(12 + i * 15, 19, 3, 5, '#fff3cf');
   for (const [i, c] of [[1, '#5a3a4c'], [2, '#3d4a68'], [4, '#6b3b3b'], [5, '#4a5a4a']]) p.e(15 + i * 15, 25, 2.6, 3, '#d99a78').r(12 + i * 15, 28, 7, 4, c).r(12 + i * 15, 21, 6, 2, INK);
   p.r(42, 37, 36, 4, C).r(45, 38, 30, 1, D).r(50, 40, 20, 1, D);
   p.r(0, 46, 120, 4, '#3a2f45').e(26, 52, 6, 6, '#554a63').e(94, 52, 6, 6, '#554a63').e(26, 52, 2, 2, '#a59bb3').e(94, 52, 2, 2, '#a59bb3');
+  if (ghost) { // cam yerine göz, tampon yerine diş
+    p.r(84, 16, 30, 17, D).e(92, 24, 6, 7, '#eafff4').e(106, 24, 6, 7, '#eafff4').r(94, 23, 4, 5, '#d8283a').r(107, 23, 4, 5, '#d8283a').l(84, 14, 97, 18, INK, 3).l(114, 14, 103, 18, INK, 3);
+    p.r(72, 36, 44, 11, INK); for (let i = 0; i < 9; i++) p.r(73 + i * 5, 36, 3, 4, '#eafff4').r(75 + i * 5, 43, 3, 4, '#eafff4');
+    for (const x of [12, 42]) p.l(x, 18, x + 8, 31, D, 1);
+  }
   p.e(114, 38, 3, 3, '#fff3b0').e(5, 38, 3, 3, '#fff3b0');
   return p.ol();
 }
@@ -184,6 +271,14 @@ const ICON = {
   kahve: () => new Pix(20, 16).rr(3, 3, 11, 9, '#fbf6ee').r(4, 3, 9, 2, '#5b3526').r(14, 5, 3, 4, '#fbf6ee').r(14, 6, 2, 2, null).r(1, 12, 16, 2, '#cfc3c6').r(5, 7, 7, 1, '#d8393f').ol(),
   nazar: () => new Pix(16, 16).e(7.5, 7.5, 6, 6, '#2350b8').e(7.5, 7.5, 4, 4, '#fff').e(7.5, 7.5, 2.6, 2.6, '#6fc3f0').r(7, 7, 2, 2, INK).p('#8fb0ff', 4, 3, 3, 4).ol(),
   ayran: () => new Pix(14, 18).r(2, 4, 10, 12, '#fbf6ee').r(2, 9, 10, 4, '#3a7fc4').r(3, 2, 8, 2, '#fff').ol(),
+  zar: () => { const p = new Pix(24, 18).rr(1, 1, 12, 12, '#fbf6ee').rr(10, 5, 12, 12, '#fbf6ee'); for (const [x, y] of [[4, 4], [8, 8], [12, 7], [18, 7], [12, 10], [18, 10], [12, 13], [18, 13]]) p.r(x, y, 2, 2, x < 9 ? INK : '#d8283a'); return p.ol(); },
+  midye: () => new Pix(18, 14).e(8.5, 7, 7, 5, '#2b2f4d').r(4, 3, 7, 1, '#8f9bd0').e(9, 8, 5, 2.6, '#ffb03b').r(7, 7, 4, 1, '#ffe9b0').ol(),
+  marti: () => gull(0),
+  darbuka: () => new Pix(18, 20).r(2, 2, 14, 3, '#fbf0dc').r(2, 5, 14, 5, '#e0913a').r(5, 10, 8, 5, '#b9641f').r(4, 15, 10, 3, '#e0913a').p('#ffe9b0', 4, 7, 8, 7, 12, 7).ol(),
+  coin: () => new Pix(12, 12).e(5.5, 5.5, 4.5, 4.5, '#e8a51c').e(5, 5, 3, 3, '#ffd23e').r(5, 3, 1, 5, '#a8641c').p('#fff', 3, 3).ol('#5a2c10'),
+  chest: () => new Pix(32, 26).rr(2, 3, 28, 10, '#a8672f').r(2, 12, 28, 11, '#8a5226').r(2, 12, 28, 2, '#5b3526').r(6, 3, 3, 20, '#ffd23e').r(23, 3, 3, 20, '#ffd23e').r(13, 10, 6, 7, '#ffd23e').r(15, 12, 2, 3, INK).r(9, 4, 14, 1, '#c98a4a').ol(),
+  kalp: () => new Pix(16, 14).e(4.5, 5, 3.6, 3.6, '#d8283a').e(10.5, 5, 3.6, 3.6, '#d8283a').l(2, 7, 7, 12, '#d8283a', 2).l(12, 7, 7, 12, '#d8283a', 2).r(4, 6, 8, 4, '#d8283a').p('#ffb3bb', 4, 3, 3, 4).ol(),
+  kilit: () => new Pix(14, 16).r(4, 1, 6, 2, '#c2cbd6').r(3, 2, 2, 6, '#c2cbd6').r(9, 2, 2, 6, '#c2cbd6').rr(1, 7, 12, 8, '#ffb03b').r(6, 9, 2, 4, INK).ol(),
   gem: () => new Pix(9, 9).e(4, 4, 3, 3, '#2f62d8').e(4, 4, 1.5, 1.5, '#fff').p('#4ab0ee', 4, 4).ol('#14204f'),
   gem2: () => new Pix(11, 11).e(5, 5, 4, 4, '#e8a51c').e(5, 5, 2.4, 2.4, '#fff').r(4, 4, 2, 2, '#d8283a').ol('#5a2c10'),
   guano: () => new Pix(11, 11).e(5, 5, 4, 4, '#f3f6ea').e(6, 6, 2, 2, '#a8b88a').ol('#5a3a5e'),
@@ -196,7 +291,7 @@ const flip = c => { const o = document.createElement('canvas'); o.width = c.widt
 
 // name: karakter ya da düşman; frame 0-3; atk: vuruş duruşu; flash: beyaz vuruş hali
 export const actor = (name, frame, left, flash, atk) => memo(`${name}${frame}${left ? 'L' : ''}${flash ? 'F' : ''}${atk || ''}`, () => {
-  const p = name === 'pigeon' ? pigeon(frame) : name === 'boss' ? boss(frame, atk) : person(PEOPLE[name], frame, atk).ol();
+  const p = name === 'pigeon' ? pigeon(frame) : name === 'boss' ? boss(frame, atk) : name === 'burger' || name === 'slider' ? burger(frame, name === 'slider', atk) : name === 'thief' ? thief(frame) : name === 'cat' ? cat(frame) : BIG[name] ? bigPerson(BIG[name], frame, atk) : name === 'ghost' ? tram(true) : person(PEOPLE[name], frame, atk).ol();
   const c = p.cv(flash);
   return left ? flip(c) : c;
 });

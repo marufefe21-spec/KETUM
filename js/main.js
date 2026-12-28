@@ -1,7 +1,9 @@
-import { Sim, move, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, K } from './sim.js';
+import { Sim, move, BOSSES, DIFFS, CHARS, CHAR_IDS, ITEMS, FUSIONS, FUSE_LV, MAX_LV, K } from './sim.js';
 import { Renderer } from './render.js';
 import { Host, Client, RemoteView, cleanCode, MAX_PLAYERS } from './net.js';
 import { actor, icon, PEOPLE } from './sprites.js';
+import { UNLOCKS, UPGRADES, isOpen, price, buy, load, settle } from './meta.js';
+import { unlock, setMuted, play, music } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -10,50 +12,79 @@ const store = { get(k) { try { return localStorage.getItem('ketum-' + k); } catc
 function pic(src, z) { const c = el('canvas', { width: src.width, height: src.height }); c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * z + 'px'; return c; }
 
 const R = new Renderer($('game'));
-let ch = CHAR_IDS.includes(store.get('ch')) ? store.get('ch') : 'simitci';
+const save = load(store.get('save'));
+const keep = () => store.set('save', JSON.stringify(save));
+let ch = CHAR_IDS.includes(store.get('ch')) && isOpen(save, store.get('ch')) ? store.get('ch') : 'simitci', sel = ch; // sel kilitli biri de olabilir
+let diff = Object.hasOwn(DIFFS, store.get('diff') || '') && isOpen(save, store.get('diff')) ? store.get('diff') : 'normal';
 let mode = 'menu'; // menu | solo | host | client
 let view = null, sim = null, me = 0, net = null, paused = false, ended = false;
 
 // --- menü ---
 const cast = CHAR_IDS.map(id => {
   const cv = el('canvas', { width: 36, height: 44 }), b = el('button', { type: 'button', onclick: () => choose(id) }, cv, el('span', { textContent: CHARS[id].name }));
+  b.setAttribute('aria-label', CHARS[id].name);
   b.setAttribute('role', 'radio'); $('cast').append(b); return { id, b, g: cv.getContext('2d') };
 });
 $('cast').addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault();
-  choose(CHAR_IDS[(CHAR_IDS.indexOf(ch) + d + 4) % 4]); cast.find(c => c.id === ch).b.focus();
+  choose(CHAR_IDS[(CHAR_IDS.indexOf(sel) + d + CHAR_IDS.length) % CHAR_IDS.length]); cast.find(c => c.id === sel).b.focus();
 });
 function choose(id) {
-  ch = id; store.set('ch', id);
-  for (const c of cast) { c.b.setAttribute('aria-checked', c.id === id); c.b.tabIndex = c.id === id ? 0 : -1; }
-  $('who-name').textContent = CHARS[id].name + ':'; $('who-text').textContent = CHARS[id].text;
+  sel = id; const open = isOpen(save, id);
+  if (open) { ch = id; store.set('ch', id); }
+  for (const c of cast) { c.b.setAttribute('aria-checked', c.id === id); c.b.tabIndex = c.id === id ? 0 : -1; c.b.classList.toggle('locked', !isOpen(save, c.id)); }
+  $('who-name').textContent = CHARS[id].name + ':'; $('who-text').textContent = open ? CHARS[id].text : 'Kilitli. ' + UNLOCKS[id].text;
+  $('play').disabled = !open; if (!open) return;
   if (net instanceof Host) net.setChar(id); else if (net) net.send({ t: 'ch', ch: id });
 }
-function tab(name) { for (const t of ['solo', 'online']) { $(t).hidden = t !== name; $('tab-' + t).setAttribute('aria-selected', t === name); } }
+function drawDiff() {
+  $('diff').replaceChildren(...Object.entries(DIFFS).map(([id, d]) => {
+    const open = isOpen(save, id), b = el('button', { type: 'button', textContent: d.name, title: open ? '' : UNLOCKS[id].text, onclick: () => {
+      if (!open) { $('diff-msg').textContent = `${d.name} kilitli. ${UNLOCKS[id].text}`; return; }
+      diff = id; store.set('diff', id); $('diff-msg').textContent = ''; if (net instanceof Host) net.setDiff(id); drawDiff();
+    } });
+    if (!open) b.prepend(pic(icon('kilit'), 1)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', id === diff); return b;
+  }));
+}
+function drawShop() {
+  $('purse').replaceChildren(pic(icon('coin'), 2), String(save.gold));
+  $('goods').replaceChildren(...Object.entries(UPGRADES).map(([k, u]) => {
+    const l = save.up[k], full = l >= u.max, b = el('button', { type: 'button', disabled: full || save.gold < price(save, k), onclick: () => { if (buy(save, k)) { keep(); play('coin'); drawShop(); } } },
+      pic(icon(u.icon), 2), el('b', { textContent: u.name }), el('span', { textContent: u.text }), el('small', {}, ...Array.from({ length: u.max }, (_, i) => el('i', { className: i < l ? 'f' : '' }))), el('em', { textContent: full ? 'Tamam' : price(save, k) + ' altın' }));
+    return b;
+  }));
+  $('open-all').checked = save.all;
+}
+$('open-all').onchange = e => { save.all = e.target.checked; keep(); if (!isOpen(save, ch)) ch = 'simitci'; if (!isOpen(save, diff)) diff = 'normal'; choose(isOpen(save, sel) ? sel : ch); drawDiff(); };
+function tab(name) {
+  $('who').hidden = $('diff-row').hidden = name === 'shop'; if (name === 'shop') drawShop();
+  for (const t of ['solo', 'online', 'shop']) { $(t).hidden = t !== name; $('tab-' + t).setAttribute('aria-selected', t === name); } }
 $('tab-solo').onclick = () => { leaveRoom(); tab('solo'); };
 $('tab-online').onclick = () => tab('online');
+$('tab-shop').onclick = () => { leaveRoom(); tab('shop'); };
 $('play').onclick = startSolo;
 
 function drawCast(t) {
   for (const c of cast) {
-    const on = c.id === ch, beat = on && t % 2.4 < 0.25;
+    const on = c.id === sel, beat = on && t % 2.4 < 0.25;
     c.g.clearRect(0, 0, 36, 44); c.g.drawImage(actor(c.id, on ? (t * 6 | 0) % 4 : 0, false, false, beat ? 1 : 0), 0, 0);
   }
 }
 
 // --- online oda ---
 $('nick').value = store.get('nick') || '';
-const profile = () => { const name = $('nick').value.trim(); store.set('nick', name); return { name: name || CHARS[ch].name, ch }; };
+const profile = () => { const name = $('nick').value.trim(); store.set('nick', name); return { name: name || CHARS[ch].name, ch, up: save.up, diff }; };
 const say = m => { $('net-msg').textContent = m || ''; };
 function busy(b) { for (const x of $('entry').querySelectorAll('button,input')) x.disabled = b; }
-function showRoom(list, you, code) {
+function showRoom(list, you, code, d) {
+  $('diff-row').hidden = !(net instanceof Host); $('room-diff').textContent = net instanceof Host ? '' : 'Zorluk: ' + (DIFFS[d]?.name || 'Normal');
   $('entry').hidden = true; $('room').hidden = false; $('room-code').textContent = code;
   $('slots').replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, i) => list[i]
     ? el('li', {}, pic(actor(list[i].ch, 0, false), 1.6), el('span', { textContent: list[i].name + (i === you ? ' (sen)' : '') }))
     : el('li', { className: 'empty', textContent: 'Boş' })));
   const host = net instanceof Host; $('start').disabled = !host; $('start').textContent = host ? 'Başlat' : 'Kurucu başlatacak';
 }
-function leaveRoom(msg) { net?.close(); net = null; $('entry').hidden = false; $('room').hidden = true; busy(false); say(msg); }
+function leaveRoom(msg) { net?.close(); net = null; $('entry').hidden = false; $('room').hidden = true; $('diff-row').hidden = !$('shop').hidden; busy(false); say(msg); }
 $('leave').onclick = () => leaveRoom();
 $('create').onclick = async () => {
   busy(true); say('Oda açılıyor…');
@@ -68,8 +99,8 @@ $('join').onsubmit = async e => {
   if (code.length !== 5) return say('Oda kodu 5 harf.');
   busy(true); say('Odaya bağlanıyor…');
   const c = net = new Client(profile(), {
-    lobby: m => { if (mode === 'client') toMenu(); say(''); showRoom(m.list, m.you, code); },
-    start: m => { view = new RemoteView(m.roster, m.you); me = m.you; begin('client'); },
+    lobby: m => { if (mode === 'client') toMenu(); say(''); showRoom(m.list, m.you, code, m.diff); },
+    start: m => { view = new RemoteView(m.roster, m.you, m.diff); me = m.you; begin('client'); },
     s: m => { if (mode === 'client') view.apply(m); },
     lost: () => { toMenu(); tab('online'); leaveRoom('Odayı kuran çıktı ya da bağlantı koptu.'); },
   });
@@ -80,7 +111,7 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(url); $('copy').textContent = 'Kopyalandı'; } catch { say(url); }
   setTimeout(() => { $('copy').textContent = 'Linki kopyala'; }, 1500);
 };
-$('start').onclick = () => { const roster = net.start(); sim = view = new Sim(roster); bindLists(); me = 0; begin('host'); };
+$('start').onclick = () => { const roster = net.start(); sim = view = new Sim(roster, undefined, net.diff); me = 0; begin('host'); };
 
 const lastIn = new Map();
 function remoteInput(pid, m) {
@@ -90,27 +121,34 @@ function remoteInput(pid, m) {
 }
 
 // --- tur ---
-function startSolo() { leaveRoom(); sim = view = new Sim([{ name: CHARS[ch].name, ch }]); bindLists(); me = 0; begin('solo'); }
-function bindLists() { Object.defineProperty(sim, 'lists', { get() { return [this.gems, this.teas, this.foes, this.shots]; } }); }
+function startSolo() { leaveRoom(); sim = view = new Sim([{ name: CHARS[ch].name, ch, up: save.up }], undefined, diff); me = 0; begin('solo'); }
 function begin(m) {
-  mode = m; paused = ended = false; R.reset(); pending = []; keys.clear(); stick = null; gearKey = teamKey = '';
+  mode = m; paused = ended = settled = false; R.reset(); pending = []; keys.clear(); stick = null; gearKey = teamKey = '';
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   $('menu').hidden = true; $('hud').hidden = false; document.activeElement?.blur();
   setTicker(m === 'host');
-  banner('Taksim');
+  banner(DIFFS[view.diff].name === 'Normal' ? 'Taksim' : 'Taksim, ' + DIFFS[view.diff].name); music('run');
+}
+let settled = true;
+// Turun altınını ve açılanları bir kere kaydeder; yarıda çıkınca da geçerli.
+function bank() {
+  if (settled) return { earned: 0, opened: [] }; settled = true;
+  const r = settle(save, view); keep(); return r;
 }
 function toMenu() {
+  if (view) bank(); choose(sel); drawDiff(); music('menu');
   mode = 'menu'; sim = view = null; setTicker(false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   $('menu').hidden = false; $('hud').hidden = true;
 }
 function finish() {
-  ended = true; if ($('cards').open) $('cards').close(); if ($('paused').open) $('paused').close();
+  ended = true; const { earned, opened } = bank(); music(null); play(view.won ? 'win' : 'lose'); if ($('cards').open) $('cards').close(); if ($('paused').open) $('paused').close();
   setTimeout(() => {
     if (mode === 'menu' || !ended) return;
-    $('end-title').textContent = view.won ? 'Dev Martı düştü!' : 'Taksim seni yuttu';
-    $('end-text').textContent = view.won ? 'Çaldığı simitler halka dağıtıldı.' : view.t < 300 ? 'Dev Martı’yı göremeden yere serildin.' : 'Martı simidini alıp gitti.';
-    $('stats').replaceChildren(...[['Süre', time(view.t)], ['Seviye', view.level], ['Düşman', view.kills]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
+    $('end-title').textContent = view.won ? 'Taksim senin!' : 'Taksim seni yuttu';
+    $('end-text').textContent = view.won ? 'Hortlak Tramvay hurdaya çıktı.' : view.boss ? `${BOSSES.find(b => b.k === view.boss.k).name} günü kazandı.` : 'Kalabalık çok geldi.';
+    $('opened').replaceChildren(...opened.map(id => el('li', {}, CHARS[id] ? pic(actor(id, 0, false), 1.5) : pic(icon('kilit'), 2), el('span', { textContent: `${(CHARS[id] || DIFFS[id]).name} açıldı!` }))));
+    $('stats').replaceChildren(...[['Süre', time(view.t)], ['Seviye', view.level], ['Düşman', view.kills], ['Altın', '+' + earned]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))));
     $('again').textContent = mode === 'solo' ? 'Tekrar oyna' : mode === 'host' ? 'Odaya dön' : 'Kurucu bekleniyor'; $('again').disabled = mode === 'client';
     $('end').showModal();
   }, view.won ? 1800 : 900);
@@ -130,6 +168,11 @@ $('paused').addEventListener('close', () => { paused = false; });
 for (const id of ['cards', 'end']) $(id).addEventListener('cancel', e => e.preventDefault());
 
 // --- kontrol ---
+const setMute = m => { store.set('mute', m ? '1' : ''); setMuted(m); for (const b of document.querySelectorAll('.mute')) b.textContent = m ? 'Ses kapalı' : 'Ses açık'; };
+for (const b of document.querySelectorAll('.mute')) b.onclick = () => setMute(!store.get('mute'));
+setMute(!!store.get('mute'));
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, unlock, true);
+addEventListener('click', e => { if (e.target.closest('button')) play('ui'); });
 const keys = new Set(), DIR = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 let stick = null;
 addEventListener('keydown', e => {
@@ -171,15 +214,15 @@ function advance() {
   const mine = view.players[me], [ix, iy] = input();
   const canMove = view.phase === 'play' && !mine.down && !mine.gone;
   if (mode === 'client') {
-    if (canMove && view.last) move(mine, ix, iy, dt, view.players); else mine.mv = false;
+    if (canMove && view.last) move(mine, ix, iy, dt, view); else mine.mv = false;
     view.advance(dt);
     if ((sinceSend += dt) > 0.05) { sinceSend = 0; net.send({ t: 'm', x: mine.x, y: mine.y, dx: mine.dx, dy: mine.dy, mv: mine.mv, f: mine.face }); }
   } else {
     acc += dt;
-    while (acc >= 1 / 60) { acc -= 1 / 60; if (sim.phase === 'play' && !mine.down) move(mine, ix, iy, 1 / 60, sim.players); sim.step(1 / 60); }
+    while (acc >= 1 / 60) { acc -= 1 / 60; if (sim.phase === 'play' && !mine.down) move(mine, ix, iy, 1 / 60, sim); sim.step(1 / 60); }
   }
   const fx = view.fx.splice(0);
-  if (!document.hidden) { R.fx(fx, view, me); notices(fx); }
+  if (!document.hidden) { R.fx(fx, view, me); notices(fx); sounds(fx); }
   if (mode === 'host') pending.push(...fx);
   broadcast(dt);
   if (view.phase === 'over') finish();
@@ -201,20 +244,29 @@ let bannerTimer;
 function banner(text) { const b = $('banner'); b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('go'), 2300); }
 function notices(fx) {
   for (const [type, a, b] of fx) {
-    if (type === 'boss') banner('Dev Martı geldi!');
+    if (type === 'boss') { banner(BOSSES.find(x => x.k === a).name + '!'); music('boss'); }
+    else if (type === 'chest' && a === me) banner(b.length ? 'Sandık: ' + b.map(k => ITEMS[k].name).join(', ') : 'Sandık: 20 altın');
     else if (type === 'bell') banner('Tramvay geliyor!');
-    else if (type === 'wave') banner({ [K.pigeon]: 'Güvercin sürüsü!', [K.tourist]: 'Turist kafilesi!', [K.flyer]: 'Broşürcüler!' }[a]);
+    else if (type === 'wave') banner({ [K.pigeon]: 'Güvercin sürüsü!', [K.tourist]: 'Turist kafilesi!', [K.flyer]: 'Broşürcüler!', [K.cat]: 'Kediler!', [K.luggage]: 'Valizliler!', [K.balloon]: 'Baloncular!', [K.scooter]: 'Scooter çetesi!' }[a]);
     else if (type === 'fuse') banner(FUSIONS.find(f => f.bit === b).name + '!');
     else if (type === 'down' && view.players.length > 1) banner(a === me ? 'Düştün, arkadaşını bekle' : view.players[a].name + ' düştü, kaldır!');
     else if (type === 'ouch' && a === me) { const o = $('ouch'); o.classList.remove('go'); void o.offsetWidth; o.classList.add('go'); }
+  }
+}
+function sounds(fx) {
+  for (const [type, a, b, c, src] of fx) {
+    if (type === 'hit') play(src); else if (type === 'beat') { play('beat'); if (c) play('tek'); }
+    else if (type === 'chest' || type === 'gem' || type === 'coin' ? a === me : type !== 'ouch' || a === me) play(type);
+    if (type === 'ouch' && a === me && !store.get('mute')) navigator.vibrate?.(35);
+    if (type === 'kill' && view.beaten.length && !view.boss && !ended) music('run');
   }
 }
 let gearKey = '', teamKey = '', cardsFor = 0;
 function hud() {
   const v = view, p = v.players[me];
   $('xp').firstChild.style.width = Math.min(100, (v.xp / v.need) * 100) + '%'; $('lv').textContent = 'Seviye ' + v.level;
-  $('clock').textContent = time(v.t); $('kills').textContent = v.stale ? 'Bağlantı bekleniyor…' : v.kills + ' düşman';
-  $('boss').hidden = !v.boss; if (v.boss) $('boss').querySelector('i').style.width = Math.max(0, (v.boss.hp / v.boss.max) * 100) + '%';
+  $('clock').textContent = time(v.t); $('kills').textContent = v.stale ? 'Bağlantı bekleniyor…' : `${v.kills} düşman, ${v.gold} altın`;
+  $('boss').hidden = !v.boss; if (v.boss) $('boss').firstElementChild.textContent = BOSSES.find(b => b.k === v.boss.k).name; if (v.boss) $('boss').querySelector('i').style.width = Math.max(0, (v.boss.hp / v.boss.max) * 100) + '%';
   const gk = JSON.stringify([p.w, p.p, p.fu]);
   if (gk !== gearKey) {
     gearKey = gk; const lit = new Set(FUSIONS.filter(f => p.fu & f.bit).flatMap(f => [f.a, f.b]));
@@ -257,7 +309,7 @@ function pick(i) {
 }
 
 addEventListener('pagehide', () => net?.close()); // sekme kapanınca karşı taraf beklemesin
-choose(ch);
+choose(ch); drawDiff(); music('menu');
 const invited = cleanCode(new URLSearchParams(location.search).get('oda') || '');
 if (invited) { tab('online'); $('code').value = invited; say('Karakterini seç, sonra Katıl’a bas.'); }
 document.fonts?.ready.then(() => requestAnimationFrame(frame));

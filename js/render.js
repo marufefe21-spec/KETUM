@@ -1,8 +1,9 @@
-import { actor, icon, prop, tramSprite, PEOPLE, INK } from './sprites.js';
-import { K, TILE, simitRadius, simitAngle, donerAngle } from './sim.js';
+import { actor, icon, die, prop, tramSprite, PEOPLE, INK } from './sprites.js';
+import { K, isBoss, TILE, simitRadius, simitAngle, donerAngle } from './sim.js';
 
-const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss' };
-const ITEM = { [K.gem]: 'gem', [K.gem2]: 'gem2', [K.tea]: 'cay', [K.guano]: 'guano', [K.fish]: 'balik' };
+const KIND = { [K.pigeon]: 'pigeon', [K.tourist]: 'tourist', [K.flyer]: 'flyer', [K.boss]: 'boss', [K.burger]: 'burger', [K.selfie]: 'selfie', [K.ice]: 'ice', [K.ghost]: 'ghost', [K.slider]: 'slider', [K.thief]: 'thief', [K.luggage]: 'luggage', [K.cat]: 'cat', [K.scooter]: 'scooter', [K.balloon]: 'balloon', [K.busker]: 'busker' };
+const TALL = { [K.pigeon]: 6, [K.slider]: 8, [K.thief]: 18, [K.cat]: 8, [K.boss]: 26, [K.burger]: 28, [K.selfie]: 42, [K.ice]: 42, [K.ghost]: 30 }; // vuruş yazısının yüksekliği
+const ITEM = { [K.gem]: 'gem', [K.gem2]: 'gem2', [K.tea]: 'cay', [K.guano]: 'guano', [K.fish]: 'balik', [K.mine]: 'midye', [K.coin]: 'coin', [K.chest]: 'chest' };
 const PROPS = [['monument', 430, 175], ['tree', 70, 108], ['tree', 138, 84], ['tree', 205, 126], ['bench', 122, 168], ['bench', 545, 205], ['metro', 575, 110], ['cart', 335, 400], ['kiosk', 215, 445],
   ['lamp', 30, 262], ['lamp', 262, 262], ['lamp', 500, 262], ['lamp', 120, 385], ['lamp', 440, 385], ['tree', 590, 440], ['tree', 40, 470]];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,7 +58,7 @@ function paint(size, fn) {
   g.putImageData(im, 0, 0); return c;
 }
 const cache = new Map(), memo = (k, f) => cache.get(k) || (cache.set(k, f()), cache.get(k));
-const STAR = { simit: 0xffb03b, balik: 0x6fd0f5, bicak: 0xff6b5e, cay: 0xff9a72, tram: 0xffd23e };
+const STAR = { simit: 0xffb03b, balik: 0x6fd0f5, bicak: 0xff6b5e, cay: 0xff9a72, tram: 0xffd23e, zar: 0xffffff, midye: 0xffb03b, marti: 0xbfe3ff, darbuka: 0xc79bff, balon: 0xffd23e };
 const star = (src, f, big) => memo(`*${src}${f}${big}`, () => paint(big ? 52 : 34, (x, y) => {
   const R = (big ? 1.5 : 1) * [7, 13, 16, 16][f], a = Math.atan2(y, x), d = Math.hypot(x, y);
   const spike = R * (0.42 + 0.58 * Math.abs(Math.cos(a * 2 + 0.5)) ** 3);
@@ -80,7 +81,7 @@ const slash = (R, dir, f) => memo(`/${R}${dir}${f}`, () => paint(R * 2 + 6, (x, 
 const ROWS = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71122', '75757', '75717'];
 const digit = (d, col) => memo('#' + d + col, () => {
   const c = canvas(5, 7), g = c.getContext('2d'), on = [];
-  for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (d === '+' ? (y === 2 || (x === 1 && y > 0 && y < 4)) : d === '!' ? x === 1 && y !== 3 : (+ROWS[d][y] >> (2 - x)) & 1) on.push([x + 1, y + 1]);
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if (d === '+' ? (y === 2 || (x === 1 && y > 0 && y < 4)) : d === '-' ? y === 2 : d === '♪' ? (x === 2 ? y < 4 : x === 1 ? y > 2 : y === 3 || y === 4) : d === '!' ? x === 1 && y !== 3 : (+ROWS[d][y] >> (2 - x)) & 1) on.push([x + 1, y + 1]);
   g.fillStyle = INK; for (const [x, y] of on) g.fillRect(x - 1, y - 1, 3, 3);
   g.fillStyle = col; for (const [x, y] of on) g.fillRect(x, y, 1, 1);
   return c;
@@ -108,7 +109,7 @@ export class Renderer {
     const P = id => view.players[id];
     for (const [type, ...a] of list) {
       if (type === 'hit') {
-        const [x, y, dmg, src, big, k] = a, h = k === K.boss ? 26 : k === K.pigeon ? 6 : 14;
+        const [x, y, dmg, src, big, k] = a, h = TALL[k] ?? 14;
         if (this.anims.length < 90) this.anims.push({ t: 'star', src, big, x: x + rnd(-3, 3), y: y - h, life: 0.2, max: 0.2 });
         if (this.nums.length < 70) this.nums.push({ s: String(dmg), x: x + rnd(-5, 5), y: y - h - 10, vy: -70, life: 0.6, col: big ? '#ffd23e' : '#ffffff', z: big ? 2 : 1 });
         const n = big ? 9 : 4;
@@ -119,11 +120,13 @@ export class Renderer {
         if (big) this.jolt(2);
       } else if (type === 'kill') {
         const [x, y, k, ang, face] = a;
+        if (k === K.cat) { this.anims.push({ t: 'huff', x, y, ang, life: 0.9, max: 0.9 }); continue; } // küsüp gider
         this.anims.push({ t: 'body', k, face, ang, x, y, life: 0.42, max: 0.42, spin: rnd(3, 6) * (Math.cos(ang) < 0 ? -1 : 1) });
-        if (k === K.pigeon) this.burst(x, y - 6, 7, { col: ['#a9acc0', '#666985', '#fff'], sp: 60, g: 30, life: 0.8, z: 2, flut: 1 });
+        if (isBoss(k)) { this.burst(x, y - 24, 70, { col: { [K.burger]: ['#d9822f', '#c2331f', '#ffe9b0'], [K.selfie]: ['#ff5f9e', '#ffd23e', '#fff'], [K.ice]: ['#c92f35', '#ff9fc4', '#fff'], [K.ghost]: ['#8dffcf', '#3f7f86', '#fff'] }[k] || ['#fff', '#c5cddb', '#35304a', '#e0913a'], sp: 180, g: 40, life: 1.6, z: 4, flut: 1 }); this.anims.push({ t: 'boom', x, y, r: 80, life: 0.5, max: 0.5 }); this.jolt(7); }
+        else if (k === K.pigeon || k === K.thief) this.burst(x, y - 6, 7, { col: ['#a9acc0', '#666985', '#fff'], sp: 60, g: 30, life: 0.8, z: 2, flut: 1 });
         else if (k === K.flyer) this.burst(x, y - 16, 9, { col: ['#f3efe6', '#fff', '#d8505a'], sp: 80, g: 45, life: 1, z: 4, flut: 1 });
         else if (k === K.tourist) this.burst(x, y - 16, 8, { col: ['#e8c867', '#7fae8e', '#d9c08c', '#a9dbe8'], sp: 90, g: 200, life: 0.55, z: 3 });
-        else { this.burst(x, y - 24, 60, { col: ['#fff', '#c5cddb', '#35304a', '#e0913a'], sp: 170, g: 40, life: 1.6, z: 3, flut: 1 }); this.jolt(7); }
+        else this.burst(x, y - 8, 8, { col: ['#d9822f', '#c2331f', '#5b2b20'], sp: 100, g: 220, life: 0.5, z: 3 });
       } else if (type === 'slash') {
         const [id, ang, R] = a, p = P(id); if (!p) continue;
         this.anims.push({ t: 'slash', p, ang, R, life: 0.22, max: 0.22 });
@@ -149,6 +152,19 @@ export class Renderer {
         this.burst(p.x, p.y - 12, 26, { col: ['#ffd23e', '#fff', '#ff6b5e', '#6fd0f5'], sp: 140, g: 0, life: 0.6, z: 3 }); this.jolt(3);
       } else if (type === 'level') for (const p of view.players) if (!p.gone) this.anims.push({ t: 'ring', p, life: 0.6, max: 0.6 });
       else if (type === 'screech') this.jolt(5);
+      else if (type === 'boom') {
+        const [x, y, r] = a; this.anims.push({ t: 'boom', x, y, r, life: 0.32, max: 0.32 });
+        this.burst(x, y - 4, 12, { col: ['#fff', '#ffd23e', '#ff6b5e', '#4a3a52'], sp: 130, g: 90, life: 0.5, z: 3 }); this.jolt(r > 50 ? 4 : 1.6);
+      } else if (type === 'block') { this.anims.push({ t: 'star', src: 'zar', big: 0, x: a[0], y: a[1] - 14, life: 0.16, max: 0.16 }); this.burst(a[0], a[1] - 14, 3, { col: ['#fff', '#c2cbd6'], sp: 90, g: 200, life: 0.25, z: 2 }); }
+      else if (type === 'pop') { const [x, y] = a; this.anims.push({ t: 'boom', x, y: y - 24, r: 30, life: 0.25, max: 0.25 }); this.burst(x, y - 26, 26, { col: ['#d8505a', '#e8c04a', '#5fa8d8', '#7fbf6a'], sp: 190, g: 120, life: 0.7, z: 3, flut: 1 }); }
+      else if (type === 'beat') { const p = P(a[0]); if (p) { this.anims.push({ t: 'beat', p, r: a[1], big: a[2], life: 0.38, max: 0.38 }); if (a[2]) this.jolt(2.5); } }
+      else if (type === 'duses') { const p = P(a[0]); if (p) this.nums.push({ s: '6-6', x: p.x, y: p.y - 48, vy: -50, life: 1.1, col: '#ffd23e', z: 2 }); }
+      else if (type === 'flash') { this.anims.push({ t: 'flash', x: a[0], y: a[1], life: 0.3, max: 0.3 }); }
+      else if (type === 'freeze') { const p = P(a[0]); if (p) this.burst(p.x, p.y - 16, 14, { col: ['#fff', '#fff3b0'], sp: 70, g: 0, life: 0.6, z: 2 }); }
+      else if (type === 'hook') this.anims.push({ t: 'hook', x: a[0], y: a[1], x1: a[2], y1: a[3], life: 0.55, max: 0.55 });
+      else if (type === 'slam') { const [x, y] = a; this.anims.push({ t: 'boom', x, y, r: 50, life: 0.4, max: 0.4 }); this.burst(x, y, 26, { col: ['#c2331f', '#d9822f', '#8d8099'], sp: 170, g: 260, life: 0.6, z: 3 }); this.jolt(6); }
+      else if (type === 'chest') { const p = P(a[0]); if (p) { this.anims.push({ t: 'ring', p, life: 0.7, max: 0.7 }); this.burst(p.x, p.y - 14, 34, { col: ['#ffd23e', '#ffe9b0', '#e8a51c'], sp: 150, g: 220, life: 1, z: 3 }); (a[1] || []).forEach((k, i) => this.anims.push({ t: 'got', p, k, i, life: 1.8, max: 1.8 })); } }
+      else if (type === 'coin') { const p = P(a[0]); if (p) this.burst(p.x, p.y - 20, 5, { col: ['#ffd23e', '#fff'], sp: 40, g: -40, life: 0.4, z: 2 }); }
     }
   }
   burst(x, y, n, o) {
@@ -177,7 +193,7 @@ export class Renderer {
         const im = prop(n), x = ox + px - (im.width >> 1), y = oy + py - im.height;
         if (x > w || x + im.width < 0 || y > h || y + im.height < 0) continue;
         const wx = px + tx * TILE.w, wy = py + ty * TILE.h;
-        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height;
+        const hides = Math.abs(my.x - wx) < im.width / 2 + 6 && my.y < wy && my.y > wy - im.height || (n === 'tree' && Math.hypot(my.x - wx, my.y - wy + 30) < 100);
         jobs.push([wy, () => { this.shadow(px + ox, py + oy - 1, im.width * 0.4); if (hides) g.globalAlpha = 0.45; g.drawImage(im, x, y); g.globalAlpha = 1; }]);
       }
     }
@@ -191,12 +207,15 @@ export class Renderer {
       g.globalAlpha = f > 0.35 ? 0.85 : f * 2.4; this.disc(a.x - cx, a.y - cy, r, '#8f2a20'); this.disc(a.x - cx, a.y - cy, r - 2, '#d8402a'); this.disc(a.x - cx - r * 0.2, a.y - cy - 1, r * 0.55, '#ff8a5e'); g.globalAlpha = 1;
     }
     for (const list of view.lists) for (const e of list) {
-      if (!see(e)) continue;
+      if (!see(e, 90)) continue;
       const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
-      if (KIND[e.k]) jobs.push([e.y + (e.k === K.boss ? 60 : 0), () => this.foe(e, x, y, t)]);
+      if (KIND[e.k]) jobs.push([e.y + (isBoss(e.k) ? 60 : 0), () => this.foe(e, x, y, t)]);
       else if (e.k === K.fish) jobs.push([e.y + 8, () => { this.shadow(x, y + 10, 5); this.spin(icon('balik'), x, y, (e.fl / 32) * Math.PI * 2 + Math.sin(t * 30 + e.id) * 0.25); }]);
+      else if (e.k === K.die) jobs.push([e.y + 8, () => { this.shadow(x, y + 10, 5); this.spin(die(e.fl & 7), x, y - Math.abs(Math.sin(t * 12 + e.id)) * 8, t * 14 + e.id); }]);
+      else if (e.k === K.gull) jobs.push([e.y + 30, () => { this.shadow(x, y + 24, 5); const s = icon('marti'); g.save(); g.translate(x, y); if (e.fl & 1) g.scale(-1, 1); if (e.fl & 8) g.rotate(0.35); g.drawImage(s, -12, -10); g.restore(); }]);
+      else if (e.k === K.sauce) { g.globalAlpha = 0.9; this.disc(x, y, 31, '#6e1c14'); this.disc(x, y, 29, '#b8321f'); this.disc(x - 8, y - 3, 11, '#e0583a'); this.disc(x + 13, y + 4, 5, '#e0583a'); g.globalAlpha = 1; }
       else {
-        const im = icon(ITEM[e.k]), bob = e.k === K.guano ? 0 : Math.round(Math.sin(this.clock * 4 + e.id) * 1.4);
+        const im = icon(ITEM[e.k]), bob = e.k === K.guano || e.k === K.mine || e.k === K.chest ? 0 : Math.round(Math.sin(this.clock * 4 + e.id) * 1.4);
         this.shadow(x, y + 1, im.width * 0.3);
         g.drawImage(im, x - (im.width >> 1), y - im.height + 2 + bob);
         if (e.k === K.tea && (this.clock * 3 + e.id | 0) % 3 === 0 && Math.random() < 0.15) this.burst(e.x, e.y - 18, 1, { col: ['#fff'], sp: 5, g: -30, life: 0.8, z: 2 });
@@ -216,19 +235,29 @@ export class Renderer {
   }
 
   disc(x, y, r, c) { const g = this.g; g.fillStyle = c; for (let j = -r / 2; j <= r / 2; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - 4 * j * j))); g.fillRect(Math.round(x - w), Math.round(y + j), w * 2, 1); } }
+  ball(x, y, r, c) { const g = this.g; g.fillStyle = c; for (let j = -Math.ceil(r); j <= r; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); g.fillRect(Math.round(x - w), Math.round(y + j), w * 2, 1); } }
+  dots(x, y, r, c, z) { const g = this.g, n = Math.max(12, (r * 1.4) | 0); g.fillStyle = c; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), z, z); } }
   shadow(x, y, r) { this.g.globalAlpha = 0.32; this.disc(x, y, r, '#1c1024'); this.g.globalAlpha = 1; }
   spin(im, x, y, a, sx = 1, sy = 1) { const g = this.g; g.save(); g.translate(x, y); g.rotate(a); g.scale(sx, sy); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); }
 
   foe(e, x, y, t) {
-    const g = this.g, name = KIND[e.k], hurt = e.fl & 2, left = e.fl & 1, boss = e.k === K.boss;
-    const fr = boss ? (t * (e.fl & 8 ? 14 : 5) | 0) % 2 : name === 'pigeon' ? (t * 14 + e.id | 0) % 4 : (t * (name === 'flyer' ? 9 : 6) + e.id | 0) % 4;
-    const im = actor(name, fr, left, hurt, boss && e.fl & 8 ? 'dive' : '');
-    const fly = name === 'pigeon' ? 3 + Math.round(Math.sin(t * 7 + e.id) * 2) : boss ? 10 : 0;
-    this.shadow(x, y, boss ? 26 : name === 'pigeon' ? 6 : 9);
-    if (boss && e.fl & 4) x += Math.round(Math.sin(t * 60) * 2); // dalıştan önce titrer
+    const g = this.g, name = KIND[e.k], hurt = e.fl & 2 && (!isBoss(e.k) || (this.clock * 18 | 0) % 4 === 0), left = e.fl & 1, boss = isBoss(e.k), aim = boss && e.fl & 4, air = e.fl & 16;
+    if (!air) e.air0 = 0; else e.air0 ||= this.clock;
+    const z = air ? Math.sin(Math.min(1, (this.clock - e.air0) / 0.85) * Math.PI) * 90 : 0;
+    const fr = boss ? (t * (e.fl & 8 ? 14 : 5) | 0) % 2 : name === 'pigeon' ? (t * 14 + e.id | 0) % 4 : (t * (name === 'cat' ? 16 : name === 'flyer' ? 9 : name === 'scooter' ? 0 : 6) + e.id * (name !== 'scooter') | 0) % 4;
+    const im = actor(name, fr, left, hurt, !boss ? '' : e.k === K.selfie || e.k === K.ice ? (aim ? 1 : 0) : air ? 'jump' : e.k === K.boss && e.fl & 8 ? 'dive' : '');
+    const fly = name === 'thief' ? (e.fl & 8 ? 6 : 16) + Math.round(Math.sin(t * 5 + e.id) * 2) : name === 'pigeon' ? 3 + Math.round(Math.sin(t * 7 + e.id) * 2) : e.k === K.boss ? 10 : e.k === K.ghost ? 5 + Math.round(Math.sin(t * 5) * 3) : Math.round(z);
+    this.shadow(x, y, e.k === K.ghost ? 52 : boss ? 26 : name === 'pigeon' ? 6 : 9);
+    const scoot = e.k === K.scooter;
+    if (scoot && e.fl & 4) { g.fillStyle = (this.clock * 10 | 0) % 2 ? '#ff6b5e' : '#fff'; g.fillRect(x - 3, y - 60, 6, 9); g.fillRect(x - 3, y - 49, 6, 4); x += Math.round(Math.sin(t * 60)); }
+    if (scoot && e.fl & 8) this.burst(e.x, e.y, 1, { col: ['#8d8099', '#fff'], sp: 20, g: -20, life: 0.4, z: 3 });
+    if (scoot && e.fl & 32) for (let i = 0; i < 3; i++) { const a = this.clock * 5 + i * 2.1; g.fillStyle = '#ffd23e'; g.fillRect(Math.round(x + Math.cos(a) * 13), Math.round(y - 44 + Math.sin(a) * 4), 3, 3); }
+    if (e.k === K.thief && e.fl & 32) g.drawImage(icon('gem2'), x + (left ? -20 : 10), y - fly - 12);
+    if (e.k === K.busker) { this.dots(x, y, 28 + (this.clock * 60 + e.id * 7) % 82, 'rgba(255,210,120,.5)', 2); if (Math.random() < 0.05) this.nums.push({ s: '♪', x: e.x + rnd(-14, 14), y: e.y - 40, vy: -40, life: 0.8, col: '#ffd23e', z: 1 }); }
+    if (aim) x += Math.round(Math.sin(t * 60) * 2); // dalıştan önce titrer
     const sx = hurt ? (boss ? 1.05 : 1.22) : 1, sy = hurt ? (boss ? 0.95 : 0.8) : 1, W = Math.round(im.width * sx), H = Math.round(im.height * sy);
     g.drawImage(im, x - (W >> 1), y - fly - H + 2, W, H);
-    if (boss && e.fl & 4) g.drawImage(digit('!', '#ff6b5e'), x - 5, y - 96, 15, 21);
+    if (aim) g.drawImage(digit('!', '#ff6b5e'), x - 7, y - im.height - 26, 15, 21);
   }
 
   player(p, x, y, t, me) {
@@ -240,7 +269,7 @@ export class Renderer {
     }
     const since = t - p.at, atk = since >= 0 && since < 0.18, ouch = this.clock - (p.ouch ?? -9);
     const fr = p.mv ? (t * 9 | 0) % 4 : 0, breathe = !p.mv && Math.sin(this.clock * 3 + p.id) > 0.3 ? 1 : 0;
-    const im = actor(p.ch, fr, left, ouch < 0.09, atk ? 1 : 0), lunge = atk ? Math.round(Math.sin((since / 0.18) * Math.PI) * 3) * (left ? -1 : 1) : 0;
+    const ice = t < p.frozen, im = actor(p.ch, fr, left, ouch < 0.09 || ice, atk ? 1 : 0), lunge = atk ? Math.round(Math.sin((since / 0.18) * Math.PI) * 3) * (left ? -1 : 1) : 0;
     const ring = (front) => { // simitler: arkadakiler oyuncunun arkasında kalır
       if (!p.sn) return;
       const R = simitRadius(p), s = icon(p.fu & 4 ? 'simitBlade' : 'simit');
@@ -252,7 +281,7 @@ export class Renderer {
     };
     ring(false);
     this.shadow(x, y, 10); this.disc(x, y, 12, col + '55');
-    if (!(ouch < 0.5 && ouch > 0.09 && (this.clock * 20 | 0) % 2)) g.drawImage(im, x - 18 + lunge, y - 42 + breathe, im.width, im.height - breathe);
+    if (!(ouch < 0.5 && ouch > 0.09 && (this.clock * 20 | 0) % 2) || ice) g.drawImage(im, x - 18 + lunge, y - 42 + breathe, im.width, im.height - breathe);
     if (p.fu & 2) { const a = donerAngle(t, p); this.spin(icon('bigfish'), x + Math.cos(a) * 44, y - 6 + Math.sin(a) * 44, a, 1, Math.cos(a) < 0 ? -1 : 1); }
     ring(true);
     const w = 22; g.fillStyle = INK; g.fillRect(x - 12, y + 4, w + 2, 5); g.fillStyle = '#6b2b3c'; g.fillRect(x - 11, y + 5, w, 3);
@@ -272,6 +301,15 @@ export class Renderer {
         const d = f * 58, im = actor(KIND[a.k], 0, a.face < 0, f < 0.3), hop = Math.sin(f * Math.PI) * 16;
         if (a.k !== K.boss) { if (f < 0.75 || (f * 40 | 0) % 2) this.spin(im, x + Math.cos(a.ang) * d, y + Math.sin(a.ang) * d * 0.7 - im.height / 2 - hop, f * a.spin, 1 - f * 0.3, 1 - f * 0.3); }
       } else if (a.t === 'pour') { g.fillStyle = '#ff9a72'; for (let i = 0; i < 9; i++) { const u = Math.min(1, f + i * 0.07); g.fillRect(Math.round(a.x0 + (a.x - a.x0) * u - cx), Math.round(a.y0 + (a.y - a.y0) * u - Math.sin(u * 3.14) * 22 - cy), 3, 3); } }
+      else if (a.t === 'boom') { // piksel diskler: beyaz, sarı, kırmızı, duman
+        const r = a.r * (0.5 + 0.5 * Math.min(1, f * 3)); g.globalAlpha = f < 0.6 ? 0.9 : (1 - f) * 2.2;
+        this.ball(x, y - 4, r, f < 0.2 ? '#fff' : f < 0.5 ? '#ffd23e' : '#5a4a62'); if (f < 0.7) this.ball(x, y - 4, r * (0.75 - f * 0.5), f < 0.35 ? '#fff' : '#ff6b5e'); g.globalAlpha = 1;
+      } else if (a.t === 'huff') { const c = actor('cat', (f * 24 | 0) % 4, Math.cos(a.ang) < 0); if (f < 0.7 || (f * 40 | 0) % 2) g.drawImage(c, Math.round(x + Math.cos(a.ang) * f * 170 - 14), Math.round(y + Math.sin(a.ang) * f * 90 - 20 - Math.abs(Math.sin(f * 16)) * 7)); if (f < 0.6) g.drawImage(digit('!', '#ff6b5e'), x + Math.cos(a.ang) * f * 170 - 5, y - 38 + Math.sin(a.ang) * f * 90, 10, 14); }
+      else if (a.t === 'beat') {
+        const px = a.p.x - cx, py = a.p.y - 6 - cy; for (const [d, c] of [[0, a.big ? '#ffd23e' : '#fff'], [0.18, '#c79bff'], [0.34, '#8a5fd0']]) { const q = f * 1.35 - d; if (q > 0 && q < 1) this.dots(px, py, a.r * q, c, a.big ? 4 : 3); }
+      } else if (a.t === 'flash') { g.globalAlpha = (1 - f) * 0.75; g.fillStyle = '#fff'; g.fillRect(0, 0, this.w, this.h); g.globalAlpha = 1; }
+      else if (a.t === 'hook') { const q = f < 0.3 ? f / 0.3 : 1 - (f - 0.3) / 0.7, n = 26; g.fillStyle = '#e6edf4'; for (let i = 0; i < n * q; i++) g.fillRect(Math.round(a.x + ((a.x1 - a.x) * i) / n - cx) - 1, Math.round(a.y - 30 + ((a.y1 - a.y + 18) * i) / n - cy) - 1, 4, 3); const hx = a.x + (a.x1 - a.x) * q - cx, hy = a.y - 30 + (a.y1 - a.y + 18) * q - cy; this.ball(hx, hy, 9, INK); this.ball(hx, hy, 8, '#ff9fc4'); this.ball(hx - 2, hy - 2, 3, '#ffd6e6'); }
+      else if (a.t === 'got') { const s = icon(a.k), up = Math.min(1, f * 5); g.drawImage(s, Math.round(a.p.x - cx - s.width / 2 + (a.i - 0.5) * 26 + 13), Math.round(a.p.y - cy - 46 - up * 16 - s.height / 2)); }
       else if (a.t === 'ring') { g.strokeStyle = f < 0.5 ? '#fff' : '#ffd23e'; g.lineWidth = Math.max(1, 5 * (1 - f)); g.beginPath(); g.ellipse(a.p.x - cx, a.p.y - 6 - cy, 10 + f * 60, 6 + f * 42, 0, 0, 7); g.stroke(); }
       return (a.life -= dt) > 0;
     });
@@ -294,7 +332,7 @@ export class Renderer {
   // ekran dışındaki arkadaş ve martı için kenar oku
   markers(view, me, cx, cy) {
     const { g, w, h } = this, all = view.players.filter(p => p.id !== me && !p.gone).map(p => [p, p.down ? '#ff5b4e' : PEOPLE[p.ch].color]);
-    for (const l of view.lists) for (const e of l) if (e.k === K.boss) all.push([e, '#ffffff']);
+    for (const l of view.lists) for (const e of l) if (isBoss(e.k)) all.push([e, '#ffffff']); else if (e.k === K.chest) all.push([e, '#ffd23e']);
     for (const [o, col] of all) {
       const x = o.x - cx, y = o.y - 14 - cy; if (x > 0 && x < w && y > 0 && y < h) continue;
       const a = Math.atan2(y - h / 2, x - w / 2), s = Math.min((w / 2 - 14) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 30) / Math.abs(Math.sin(a) || 1e-6));

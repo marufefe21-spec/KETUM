@@ -1,5 +1,6 @@
 // Odayı kuranın cihazı sunucudur. PeerJS yalnız tarayıcıları tanıştırır, oyun verisi doğrudan akar.
-import { CHARS, K } from './sim.js';
+import { CHARS, DIFFS, K, isBoss } from './sim.js';
+import { cleanUp } from './meta.js';
 
 const PREFIX = 'ketum-oyun-', ABC = 'ABCDEFGHJKMNPRSTUVYZ23456789';
 export const MAX_PLAYERS = 4;
@@ -11,7 +12,7 @@ const LOST = 'Bağlantı sunucusuna ulaşılamadı. İnternetini kontrol et. Cla
 const makePeer = id => { if (!window.Peer || !window.RTCPeerConnection) throw new Error(LOST); return new window.Peer(id, window.PEER_OPTS ?? {}); };
 
 export class Host {
-  constructor(me, on) { this.on = on; this.slots = [{ name: cleanName(me.name), ch: cleanChar(me.ch), conn: null }]; this.started = false; }
+  constructor(me, on) { this.on = on; this.slots = [{ name: cleanName(me.name), ch: cleanChar(me.ch), up: cleanUp(me.up), conn: null }]; this.diff = me.diff; this.started = false; }
   open(tries = 4) {
     return new Promise((ok, no) => {
       this.code = newCode(); this.peer = makePeer(PREFIX + this.code);
@@ -32,7 +33,7 @@ export class Host {
         if (m.t !== 'hello') return;
         const why = this.started ? 'Tur başlamış. Bitince tekrar dene.' : this.slots.length >= MAX_PLAYERS ? 'Oda dolu, en fazla 4 kişi.' : '';
         if (why) { conn.send({ t: 'no', why }); setTimeout(() => conn.close(), 500); return; }
-        slot = { name: cleanName(m.name), ch: cleanChar(m.ch), conn, seen: performance.now() };
+        slot = { name: cleanName(m.name), ch: cleanChar(m.ch), up: cleanUp(m.up), conn, seen: performance.now() };
         this.slots.push(slot); this.lobby(); return;
       }
       slot.seen = performance.now();
@@ -47,12 +48,13 @@ export class Host {
   }
   // Uygulaması kapanan telefon "close" göndermeyebilir.
   prune() { for (const s of [...this.slots]) if (s.conn && performance.now() - s.seen > 30000) s.conn.close(); }
-  lobby() { if (this.started) return; const list = this.slots.map(({ name, ch }) => ({ name, ch })); this.slots.forEach((s, i) => s.conn?.open && s.conn.send({ t: 'lobby', list, you: i })); this.on.lobby(list, 0); }
+  lobby() { if (this.started) return; const list = this.slots.map(({ name, ch }) => ({ name, ch })); this.slots.forEach((s, i) => s.conn?.open && s.conn.send({ t: 'lobby', list, you: i, diff: this.diff })); this.on.lobby(list, 0); }
   setChar(ch) { this.slots[0].ch = cleanChar(ch); this.lobby(); }
+  setDiff(d) { this.diff = d; this.lobby(); }
   start() {
     this.started = true;
-    const roster = this.slots.map(({ name, ch }) => ({ name, ch }));
-    this.slots.forEach((s, i) => { s.pid = i; s.conn?.send({ t: 'start', roster, you: i }); });
+    const roster = this.slots.map(({ name, ch, up }) => ({ name, ch, up }));
+    this.slots.forEach((s, i) => { s.pid = i; s.conn?.send({ t: 'start', roster, you: i, diff: this.diff }); });
     return roster;
   }
   backToLobby() { this.started = false; this.lobby(); }
@@ -91,31 +93,32 @@ const SEE = 350, STRIDE = 8;
 const r1 = n => Math.round(n * 10) / 10;
 export function encode(sim, pid, fx) {
   const me = sim.players[pid], ox = Math.round(me.x), oy = Math.round(me.y), out = [];
-  for (const list of [sim.gems, sim.teas, sim.foes, sim.shots]) for (const e of list) if (e.k === K.boss || (Math.abs(e.x - ox) < SEE && Math.abs(e.y - oy) < SEE)) out.push(e);
+  for (const list of sim.lists) for (const e of list) if (isBoss(e.k) || e.k === K.chest || (Math.abs(e.x - ox) < SEE && Math.abs(e.y - oy) < SEE)) out.push(e);
   const buf = new ArrayBuffer(out.length * STRIDE), v = new DataView(buf);
   out.forEach((e, i) => { const o = i * STRIDE; v.setUint16(o, e.id); v.setUint8(o + 2, e.k); v.setUint8(o + 3, e.fl); v.setInt16(o + 4, Math.round((e.x - ox) * 4)); v.setInt16(o + 6, Math.round((e.y - oy) * 4)); });
-  const far = f => { const at = { hit: 1, kill: 1, splash: 2 }[f[0]]; return at && (Math.abs(f[at] - ox) > SEE || Math.abs(f[at + 1] - oy) > SEE); };
+  const far = f => { const at = { hit: 1, kill: 1, splash: 2, boom: 1 }[f[0]]; return at && (Math.abs(f[at] - ox) > SEE || Math.abs(f[at + 1] - oy) > SEE); };
   const near = fx.filter(f => !far(f)), key = near.filter(f => f[0] !== 'hit'), hits = near.filter(f => f[0] === 'hit').slice(-30);
   return {
     t: 's', time: r1(sim.t * 100) / 100, ph: sim.phase, won: sim.won, lv: sim.level, xp: sim.xp, need: sim.need, kills: sim.kills, left: r1(sim.levelLeft),
-    tram: { st: sim.tram.st, x: Math.round(sim.tram.x), y: sim.tram.y, dir: sim.tram.dir }, boss: sim.boss && { hp: sim.boss.hp, max: sim.boss.max },
-    pl: sim.players.map(p => ({ x: r1(p.x), y: r1(p.y), dx: p.dx, dy: p.dy, face: p.face, mv: p.mv, hp: p.hp, max: p.max, down: p.down, rev: r1(p.rev * 10) / 10, gone: p.gone, w: p.w, p: p.p, fu: p.fu, sn: p.sn, at: r1(p.at * 100) / 100, picked: p.picked })),
+    tram: { st: sim.tram.st, x: Math.round(sim.tram.x), y: sim.tram.y, dir: sim.tram.dir }, boss: sim.boss && { hp: sim.boss.hp, max: sim.boss.max, k: sim.boss.k }, gold: sim.gold, beaten: sim.beaten,
+    pl: sim.players.map(p => ({ x: r1(p.x), y: r1(p.y), dx: p.dx, dy: p.dy, face: p.face, mv: p.mv, hp: p.hp, max: p.max, down: p.down, rev: r1(p.rev * 10) / 10, gone: p.gone, w: p.w, p: p.p, fu: p.fu, sn: p.sn, at: r1(p.at * 100) / 100, picked: p.picked, frozen: p.frozen, pull: p.pull })),
     offer: me.offer, fx: [...key, ...hits], ox, oy, e: buf,
   };
 }
 
 // İstemcinin gördüğü dünya. Sim ile aynı alan adlarını taşır, böylece çizim kodu ortaktır.
 export class RemoteView {
-  constructor(roster, you) {
+  constructor(roster, you, diff) {
+    this.diff = Object.hasOwn(DIFFS, diff) ? diff : 'normal'; this.gold = 0; this.beaten = [];
     this.me = you; this.t = 0; this.phase = 'play'; this.level = 1; this.xp = 0; this.need = 5; this.kills = 0; this.levelLeft = 0; this.won = false; this.boss = null;
     this.tram = { st: 0, x: 0, y: 0, dir: 1 }; this.fx = []; this.ents = new Map(); this.lists = [[]]; this.last = 0; this.gap = 0.07;
-    this.players = roster.map((r, id) => ({ id, name: r.name, ch: r.ch, x: 0, y: 0, dx: 1, dy: 0, face: 1, hp: 1, max: 1, w: {}, p: {}, fu: 0, sn: 0, at: -9, down: false, rev: 0, gone: false, offer: null }));
+    this.players = roster.map((r, id) => ({ id, name: r.name, ch: r.ch, up: r.up, frozen: 0, pull: null, x: 0, y: 0, dx: 1, dy: 0, face: 1, hp: 1, max: 1, w: {}, p: {}, fu: 0, sn: 0, at: -9, down: false, rev: 0, gone: false, offer: null }));
   }
   apply(m) {
     const now = performance.now() / 1000, first = !this.last;
     if (!first) this.gap += (Math.min(0.25, now - this.last) - this.gap) * 0.1;
     this.last = now; this.srvT = m.time; if (first || Math.abs(this.t - m.time) > 0.5) this.t = m.time;
-    this.phase = m.ph; this.won = m.won; this.level = m.lv; this.xp = m.xp; this.need = m.need; this.kills = m.kills; this.levelLeft = m.left; this.boss = m.boss;
+    this.phase = m.ph; this.won = m.won; this.level = m.lv; this.xp = m.xp; this.need = m.need; this.kills = m.kills; this.levelLeft = m.left; this.boss = m.boss; this.gold = m.gold; this.beaten = m.beaten;
     if (this.tram.st !== m.tram.st) this.tram = { ...m.tram }; Object.assign(this.tram, { tx: m.tram.x, y: m.tram.y, dir: m.tram.dir });
     m.pl.forEach((s, i) => {
       const p = this.players[i], keep = { x: p.x, y: p.y, dx: p.dx, dy: p.dy, face: p.face, mv: p.mv };
@@ -139,5 +142,6 @@ export class RemoteView {
     for (const p of this.players) if (p.id !== this.me || p.down) { p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; }
     if (this.tram.st === 2) { this.tram.x += this.tram.dir * 380 * dt; this.tram.x += (this.tram.tx + this.tram.dir * 15 - this.tram.x) * Math.min(1, dt * 5); }
   }
+  get sauces() { return this.lists[0].filter(e => e.k === K.sauce); }
   get stale() { return this.last && performance.now() / 1000 - this.last > 2.5; }
 }
